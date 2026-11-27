@@ -1,0 +1,11 @@
+.anchor
+.DS_Store
+target
+target/deploy/*-keypair.json
+**/*.rs.bk
+node_modules
+test-ledger
+.yarn
+.env
+.env.*
+*.keypair.json
