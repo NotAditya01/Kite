@@ -147,7 +147,7 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="landing-sm mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#E4E4E7] pt-6 font-mono text-[13px] text-[#71717A] tabular-nums">
+          <div className="landing-sm mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#E4E4E7] pt-6 font-mono text-[13px] text-[#52525B] tabular-nums">
             <span className="font-sans">© 2026 Kite Protocol</span>
             <span className="break-all">
               Devnet program {DEFAULT_KITE_PROGRAM_ID}

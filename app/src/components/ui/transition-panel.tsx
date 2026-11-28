@@ -31,7 +31,7 @@ export function SlidingTabs<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`relative grid grid-cols-3 rounded-[10px] border border-[#E4E4E7] bg-[#F5F5F5] p-0.5 ${className}`}
+      className={`relative grid grid-cols-3 rounded-[10px] bg-[#E4E4E7]/75 p-0.5 ${className}`}
     >
       {tabs.map((tab) => {
         const active = activeId === tab.id;
@@ -54,7 +54,7 @@ export function SlidingTabs<T extends string>({
                     ? { duration: 0 }
                     : { type: "spring", stiffness: 420, damping: 34 }
                 }
-                className="absolute inset-0 -z-10 rounded-[8px] border border-[#E4E4E7] bg-white shadow-[0_1px_2px_rgba(24,24,27,0.06)]"
+                className="absolute inset-0 -z-10 rounded-[8px] bg-white"
               />
             )}
             <span className="relative z-10">{tab.label}</span>

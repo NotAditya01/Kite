@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#F5F5F5" />
+  <rect width="1200" height="8" fill="#1D4ED8" />
+
+  <rect x="64" y="56" width="48" height="48" rx="12" fill="#1D4ED8" />
+  <path
+    d="M88 68.5L97.5 77.5L88 89.5L78.5 77.5L88 68.5Z"
+    stroke="#FFFFFF"
+    stroke-width="2"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M88 68.5V89.5M78.5 77.5H97.5"
+    stroke="#FFFFFF"
+    stroke-width="1.5"
+    stroke-opacity="0.75"
+  />
+
+  <text
+    x="128"
+    y="78"
+    fill="#18181B"
+    font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="28"
+    font-weight="600"
+    letter-spacing="-0.6"
+  >
+    Kite Protocol
+  </text>
+  <text
+    x="128"
+    y="101"
+    fill="#52525B"
+    font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="15"
+    font-weight="400"
+  >
+    Revenue-Based Capital on Solana
+  </text>
+
+  <rect x="872" y="58" width="264" height="44" rx="22" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.5" />
+  <circle cx="898" cy="80" r="5" fill="#1D4ED8" />
+  <text
+    x="914"
+    y="86"
+    fill="#1D4ED8"
+    font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="17"
+    font-weight="600"
+  >
+    Solana Devnet · Live Vaults
+  </text>
+
+  <text
+    x="64"
+    y="234"
+    fill="#18181B"
+    font-family="Georgia, 'Times New Roman', serif"
+    font-size="66"
+    font-weight="400"
+    letter-spacing="-1.6"
+  >
+    Working capital that repays
+  </text>
+  <text
+    x="64"
+    y="306"
+    fill="#18181B"
+    font-family="Georgia, 'Times New Roman', serif"
+    font-size="66"
+    font-weight="400"
+    letter-spacing="-1.6"
+  >
+    as you sell
+  </text>
+
+  <text
+    x="64"
+    y="362"
+    fill="#52525B"
+    font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="24"
+    font-weight="400"
+  >
+    Draw instant USDC advances from the Kite pool and repay automatically from
+  </text>
+  <text
+    x="64"
+    y="396"
+    fill="#52525B"
+    font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="24"
+    font-weight="400"
+  >
+    a small share of every customer sale—no fixed monthly EMI.
+  </text>
+
+  <rect x="64" y="452" width="1072" height="122" rx="16" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="1.5" />
+  <line x1="421" y1="452" x2="421" y2="574" stroke="#E4E4E7" stroke-width="1.5" />
+  <line x1="779" y1="452" x2="779" y2="574" stroke="#E4E4E7" stroke-width="1.5" />
+
+  <text x="94" y="488" fill="#1D4ED8" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="600">
+    Flat Protocol Fee
+  </text>
+  <text x="94" y="526" fill="#18181B" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="700">
+    5.0% Flat
+  </text>
+  <text x="94" y="553" fill="#52525B" font-family="system-ui, -apple-system, sans-serif" font-size="15">
+    Zero compounding interest
+  </text>
+
+  <text x="451" y="488" fill="#1D4ED8" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="600">
+    Atomic Checkout Split
+  </text>
+  <text x="451" y="526" fill="#18181B" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="700">
+    80% / 20%
+  </text>
+  <text x="451" y="553" fill="#52525B" font-family="system-ui, -apple-system, sans-serif" font-size="15">
+    Single-slot SPL settlement
+  </text>
+
+  <text x="809" y="488" fill="#1D4ED8" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="600">
+    On-Chain Payoff Cap
+  </text>
+  <text x="809" y="526" fill="#18181B" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="700">
+    $0 Overpay
+  </text>
+  <text x="809" y="553" fill="#52525B" font-family="system-ui, -apple-system, sans-serif" font-size="15">
+    100% founder payout after payoff
+  </text>
+</svg>

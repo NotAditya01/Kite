@@ -195,7 +195,7 @@ export function LandingSplitWorkbench() {
                     className="kite-editorial-slider"
                   />
                 </div>
-                <div className="landing-sm mt-2 flex items-center justify-between font-mono text-[12px] text-[#71717A] tabular-nums">
+                <div className="landing-sm mt-2 flex items-center justify-between font-mono text-[12px] text-[#52525B] tabular-nums">
                   <span>$50 min</span>
                   <span>$10,000 max</span>
                 </div>
@@ -282,7 +282,7 @@ export function LandingSplitWorkbench() {
                       {formatUsdc(checkoutUsdc)} gross checkout
                     </div>
                   </div>
-                  <span className="rounded-full border border-[#E4E4E7] bg-white px-3 py-1 font-mono text-[12px] font-medium text-[#52525B] tabular-nums">
+                  <span className="rounded-full bg-[#EFEFEF] px-3 py-1 font-mono text-[12px] font-medium text-[#52525B] tabular-nums">
                     pay_checkout instruction
                   </span>
                 </div>
@@ -312,8 +312,8 @@ export function LandingSplitWorkbench() {
                 </div>
 
                 {/* Crisp hairline-divided readout lanes */}
-                <div className="mt-8 grid grid-cols-1 divide-y divide-[#E4E4E7] rounded-xl border border-[#E4E4E7] bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-                  <div className="p-6">
+                <div className="mt-8 grid grid-cols-1 divide-y divide-[#E4E4E7] border-t border-[#E4E4E7] pt-6 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+                  <div className="pb-6 sm:pr-6 sm:pb-0">
                     <div className="landing-sm font-medium text-[#1D4ED8]">
                       Instant to founder wallet
                     </div>
@@ -326,7 +326,7 @@ export function LandingSplitWorkbench() {
                     </p>
                   </div>
 
-                  <div className="p-6">
+                  <div className="pt-6 sm:pl-6 sm:pt-0">
                     <div className="landing-sm font-medium text-[#52525B]">
                       Auto-repay to LenderPool
                     </div>
@@ -359,7 +359,7 @@ export function LandingSplitWorkbench() {
                 </div>
 
                 {result.isCapped && (
-                  <div className="flex items-start gap-3 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3.5 text-[#18181B]">
+                  <div className="flex items-start gap-3 border-l-2 border-[#1D4ED8] bg-[#EFF6FF]/70 py-2.5 pr-3 pl-4 text-[#18181B]">
                     <ShieldCheck
                       className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#1D4ED8]"
                       strokeWidth={1.75}

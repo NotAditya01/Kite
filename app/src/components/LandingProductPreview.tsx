@@ -18,6 +18,7 @@ import { SlidingNumber } from "@/components/ui/sliding-number";
 import { SlidingTabs, TransitionPanel } from "@/components/ui/transition-panel";
 import { AnimatedList, AnimatedListItem } from "@/components/ui/animated-list";
 import { ContainerScrollFrame } from "@/components/ui/container-scroll-frame";
+import { AnimatedCheckIcon } from "@/components/AnimatedCheckIcon";
 
 type PreviewMode = "draw" | "split" | "cleared";
 
@@ -250,360 +251,385 @@ export function LandingProductPreview() {
   };
 
   const poolBeamActive = state.poolNodeAmount > 0;
+  const isDebtCleared = state.remainingDebt <= 0;
 
   return (
     <ContainerScrollFrame className="kite-hero-enter-3 mx-auto mt-12 w-full max-w-[1060px] lg:mt-16">
-      {/* Outer monochrome architectural tray */}
-      <div className="rounded-[24px] border border-[#E4E4E7] bg-[#EFEFEF]/90 p-2 shadow-[0_30px_70px_-32px_rgba(24,24,27,0.16),0_4px_16px_-4px_rgba(24,24,27,0.05)] backdrop-blur-sm sm:p-3">
-        {/* Inner crisp white application frame */}
-        <div className="overflow-hidden rounded-[18px] border border-[#E4E4E7] bg-white">
-          {/* Application Window Chrome + Sliding Tab Switcher */}
-          <div className="flex flex-col gap-3 border-b border-[#E4E4E7] bg-[#FAFAFA] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1.5" aria-hidden="true">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#D4D4D8]" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#D4D4D8]" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#D4D4D8]" />
-              </div>
-              <span className="h-4 w-px bg-[#E4E4E7]" aria-hidden="true" />
-              <div className="flex items-center gap-2 text-[13px] font-medium text-[#18181B]">
-                <ShieldCheck className="h-4 w-4 text-[#1D4ED8]" strokeWidth={1.75} />
-                <span>Kite Merchant Vault</span>
-              </div>
-              <span className="hidden items-center gap-1.5 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-0.5 text-[12px] font-medium text-[#1D4ED8] sm:inline-flex">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#1D4ED8]" />
-                {state.statusText}
-              </span>
+      {/* Crisp white application frame */}
+      <div className="overflow-hidden rounded-[20px] border border-[#D4D4D8] bg-white shadow-[0_30px_70px_-32px_rgba(24,24,27,0.18),0_4px_16px_-4px_rgba(24,24,27,0.06)]">
+        {/* Application Window Chrome + Sliding Tab Switcher */}
+        <div className="flex flex-col gap-3 border-b border-[#E4E4E7] bg-[#F5F5F5] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#A1A1AA]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#A1A1AA]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#A1A1AA]" />
             </div>
-
-            {/* Interactive 3-mode switcher with animated sliding indicator */}
-            <SlidingTabs
-              tabs={PREVIEW_TABS}
-              activeId={mode}
-              onChange={setMode}
-              layoutId="kite-preview-mode-pill"
-              ariaLabel="Preview vault lifecycle state"
-            />
+            <span className="h-4 w-px shrink-0 bg-[#D4D4D8]" aria-hidden="true" />
+            <div className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-[#18181B]">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#1D4ED8]" strokeWidth={1.75} />
+              <span className="truncate">Kite Merchant Vault</span>
+            </div>
+            <span className="hidden shrink-0 items-center gap-1.5 rounded-full bg-[#EFF6FF] px-2.5 py-0.5 text-[12px] font-medium text-[#1D4ED8] sm:inline-flex">
+              {isDebtCleared ? (
+                <AnimatedCheckIcon
+                  key={`chrome-badge-${mode}`}
+                  size={13}
+                  className="shrink-0"
+                />
+              ) : (
+                <span className="h-1.5 w-1.5 rounded-full bg-[#1D4ED8]" />
+              )}
+              {state.statusText}
+            </span>
           </div>
 
-          {/* Preview Interior */}
-          <div className="p-5 sm:p-7">
-            {/* Active state header (TransitionPanel) + interactive checkout trigger */}
-            <div className="flex flex-col justify-between gap-4 border-b border-[#E4E4E7] pb-6 md:flex-row md:items-center">
-              <TransitionPanel activeKey={mode} className="max-w-xl">
-                <div className="flex flex-wrap items-center gap-2 text-[12px] font-medium text-[#1D4ED8]">
-                  <span className="rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-0.5 font-mono tabular-nums">
-                    {PREVIEW_TABS.find((t) => t.id === mode)?.instruction}
-                  </span>
-                  <span className="text-[#A1A1AA]">·</span>
-                  <span className="text-[#52525B]">Solana Devnet Preview</span>
-                </div>
-                <h2 className="font-editorial mt-2 text-[22px] leading-[1.2] text-[#18181B] sm:text-[26px]">
-                  {state.headline}
-                </h2>
-                <p className="mt-1.5 text-[14px] leading-[1.55] text-[#52525B]">
-                  {state.subcopy}
-                </p>
-              </TransitionPanel>
+          {/* Interactive 3-mode switcher with animated sliding indicator */}
+          <SlidingTabs
+            tabs={PREVIEW_TABS}
+            activeId={mode}
+            onChange={setMode}
+            layoutId="kite-preview-mode-pill"
+            ariaLabel="Preview vault lifecycle state"
+          />
+        </div>
 
-              {/* Interactive preview action */}
-              <div className="flex shrink-0 flex-wrap items-center gap-2">
-                {mode === "split" ? (
-                  <>
+        {/* Preview Interior */}
+        <div className="p-4 sm:p-7">
+          {/* Active state header (TransitionPanel) + interactive checkout trigger */}
+          <div className="flex flex-col justify-between gap-4 border-b border-[#E4E4E7] pb-6 md:flex-row md:items-center">
+            <TransitionPanel activeKey={mode} className="max-w-xl">
+              <div className="flex flex-wrap items-center gap-2 text-[12px] font-medium text-[#1D4ED8]">
+                <span className="rounded-full bg-[#EFF6FF] px-2.5 py-0.5 font-mono tabular-nums">
+                  {PREVIEW_TABS.find((t) => t.id === mode)?.instruction}
+                </span>
+                {isDebtCleared && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#1D4ED8] sm:hidden">
+                    <AnimatedCheckIcon
+                      key={`mobile-badge-${mode}`}
+                      size={12}
+                      className="shrink-0"
+                    />
+                    <span>{state.statusText}</span>
+                  </span>
+                )}
+                <span className="text-[#52525B]" aria-hidden="true">·</span>
+                <span className="text-[#52525B]">Solana Devnet Preview</span>
+              </div>
+              <h2 className="font-editorial mt-2 text-[22px] leading-[1.2] text-[#18181B] sm:text-[26px]">
+                {state.headline}
+              </h2>
+              <p className="mt-1.5 text-[14px] leading-[1.55] text-[#3F3F46]">
+                {state.subcopy}
+              </p>
+            </TransitionPanel>
+
+            {/* Interactive preview action */}
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              {mode === "split" ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleSimulateCheckout}
+                    className="kite-cobalt-cta inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#1D4ED8] px-4 text-[13px] font-medium text-white"
+                  >
+                    <span>+ Simulate $250 checkout</span>
+                  </button>
+                  {simulatedCheckouts !== 3 && (
                     <button
                       type="button"
-                      onClick={handleSimulateCheckout}
-                      className="kite-cobalt-cta inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#1D4ED8] px-4 text-[13px] font-medium text-white"
+                      onClick={handleResetSimulation}
+                      aria-label="Reset preview simulation"
+                      className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#D4D4D8] bg-[#F5F5F5] text-[#3F3F46] transition hover:border-[#18181B] hover:text-[#18181B]"
                     >
-                      <span>+ Simulate $250 checkout</span>
+                      <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
                     </button>
-                    {simulatedCheckouts !== 3 && (
-                      <button
-                        type="button"
-                        onClick={handleResetSimulation}
-                        aria-label="Reset preview simulation"
-                        className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#E4E4E7] bg-[#F5F5F5] text-[#52525B] transition hover:border-[#D4D4D8] hover:text-[#18181B]"
-                      >
-                        <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
-                      </button>
-                    )}
-                  </>
+                  )}
+                </>
+              ) : (
+                <Link
+                  href="/dashboard"
+                  className="kite-paper-cta inline-flex h-10 items-center gap-1.5 rounded-full border border-[#D4D4D8] bg-[#F5F5F5] px-4 text-[13px] font-medium text-[#18181B]"
+                >
+                  <span>Try live on Devnet</span>
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </Link>
+              )}
+            </div>
+          </div>
+
+          {/* 3 Hairline-Divided Vault KPI Readouts with SlidingNumber animated counters */}
+          <div className="mt-6 grid grid-cols-1 divide-y divide-[#E4E4E7] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <div className="pb-4 sm:pr-6 sm:pb-0">
+              <div className="flex items-center justify-between text-[13px] font-medium text-[#3F3F46]">
+                <span>Founder Wallet</span>
+                <span className="font-mono text-[12px] font-semibold text-[#1D4ED8] tabular-nums">
+                  {state.founderSplitPct}% share
+                </span>
+              </div>
+              <div className="mt-2 font-mono text-[27px] font-semibold tracking-[-0.02em] text-[#18181B]">
+                <SlidingNumber
+                  value={state.founderWallet}
+                  prefix="$"
+                  decimals={2}
+                />
+              </div>
+              <div className="mt-1 text-[13px] text-[#52525B] tabular-nums">
+                Cumulative kUSDC settled
+              </div>
+            </div>
+
+            <div className="py-4 sm:px-6 sm:py-0">
+              <div className="flex items-center justify-between text-[13px] font-medium text-[#3F3F46]">
+                <span>Remaining Debt</span>
+                <span className="font-mono text-[12px] text-[#52525B] tabular-nums">
+                  of $525.00
+                </span>
+              </div>
+              <div className="mt-2 font-mono text-[27px] font-semibold tracking-[-0.02em] text-[#18181B]">
+                <SlidingNumber
+                  value={state.remainingDebt}
+                  prefix="$"
+                  decimals={2}
+                />
+              </div>
+              <div className="mt-1 flex items-center gap-1.5 text-[13px] font-medium text-[#1D4ED8] tabular-nums">
+                {isDebtCleared ? (
+                  <AnimatedCheckIcon
+                    key={`kpi-cleared-${mode}`}
+                    size={15}
+                    className="shrink-0 text-[#1D4ED8]"
+                  />
                 ) : (
-                  <Link
-                    href="/dashboard"
-                    className="kite-paper-cta inline-flex h-10 items-center gap-1.5 rounded-full border border-[#D4D4D8] bg-[#F5F5F5] px-4 text-[13px] font-medium text-[#18181B]"
-                  >
-                    <span>Try live on Devnet</span>
-                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  </Link>
+                  <CheckCircle2
+                    className="h-3.5 w-3.5 shrink-0"
+                    strokeWidth={1.75}
+                  />
                 )}
+                <span>
+                  {isDebtCleared
+                    ? "Obligation cleared"
+                    : `${formatUsdc(state.repaidToPool)} auto-repaid`}
+                </span>
               </div>
             </div>
 
-            {/* 3 Crisp Vault KPI Tiles with SlidingNumber animated counters */}
-            <div className="mt-6 grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-              <div className="rounded-xl border border-[#E4E4E7] bg-[#F5F5F5]/70 p-4">
-                <div className="flex items-center justify-between text-[13px] text-[#52525B]">
-                  <span>Founder Wallet</span>
-                  <span className="font-mono text-[12px] font-medium text-[#1D4ED8] tabular-nums">
-                    {state.founderSplitPct}% share
-                  </span>
-                </div>
-                <div className="mt-2 font-mono text-[27px] font-semibold tracking-[-0.02em] text-[#18181B]">
+            <div className="pt-4 sm:pl-6 sm:pt-0">
+              <div className="flex items-center justify-between text-[13px] font-medium text-[#3F3F46]">
+                <span>Repayment Progress</span>
+                <span className="font-mono text-[12px] font-semibold text-[#1D4ED8]">
                   <SlidingNumber
-                    value={state.founderWallet}
-                    prefix="$"
-                    decimals={2}
+                    value={Math.round(state.repaidPct)}
+                    suffix="%"
+                    decimals={0}
                   />
-                </div>
-                <div className="mt-1 text-[12px] text-[#71717A] tabular-nums">
-                  Cumulative kUSDC settled
-                </div>
+                </span>
               </div>
-
-              <div className="rounded-xl border border-[#E4E4E7] bg-[#F5F5F5]/70 p-4">
-                <div className="flex items-center justify-between text-[13px] text-[#52525B]">
-                  <span>Remaining Debt</span>
-                  <span className="font-mono text-[12px] text-[#71717A] tabular-nums">
-                    of $525.00
-                  </span>
-                </div>
-                <div className="mt-2 font-mono text-[27px] font-semibold tracking-[-0.02em] text-[#18181B]">
-                  <SlidingNumber
-                    value={state.remainingDebt}
-                    prefix="$"
-                    decimals={2}
-                  />
-                </div>
-                <div className="mt-1 flex items-center gap-1.5 text-[12px] text-[#1D4ED8] tabular-nums">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-                  <span>
-                    {state.remainingDebt <= 0
-                      ? "Obligation cleared"
-                      : `${formatUsdc(state.repaidToPool)} auto-repaid`}
-                  </span>
-                </div>
+              <div className="mt-2 font-mono text-[27px] font-semibold tracking-[-0.02em] text-[#1D4ED8]">
+                <SlidingNumber
+                  value={state.repaidToPool}
+                  prefix="$"
+                  decimals={2}
+                />
               </div>
+              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#D4D4D8]">
+                <div
+                  className="h-full rounded-full bg-[#1D4ED8] transition-[width] duration-300 ease-out"
+                  style={{ width: `${state.repaidPct}%` }}
+                />
+              </div>
+            </div>
+          </div>
 
-              <div className="rounded-xl border border-[#E4E4E7] bg-[#F5F5F5]/70 p-4">
-                <div className="flex items-center justify-between text-[13px] text-[#52525B]">
-                  <span>Repayment Progress</span>
-                  <span className="font-mono text-[12px] font-semibold text-[#1D4ED8]">
-                    <SlidingNumber
-                      value={Math.round(state.repaidPct)}
-                      suffix="%"
-                      decimals={0}
-                    />
+          {/* Animated Beam Money-Flow Diagram + Animated List Settlement Ledger */}
+          <div className="mt-6 grid grid-cols-1 gap-6 border-t border-[#E4E4E7] pt-6 lg:grid-cols-12">
+            {/* Left 6 cols: Magic UI AnimatedBeam money-flow diagram */}
+            <div className="flex min-w-0 flex-col justify-between lg:col-span-6">
+              <div>
+                <div className="flex items-center justify-between gap-2 text-[14px] font-medium text-[#18181B]">
+                  <span>Atomic On-Chain Routing</span>
+                  <span className="shrink-0 rounded-full bg-[#EFF6FF] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#1D4ED8] tabular-nums">
+                    {state.founderSplitPct}% / {state.poolSplitPct}%
                   </span>
                 </div>
-                <div className="mt-2 font-mono text-[27px] font-semibold tracking-[-0.02em] text-[#1D4ED8]">
-                  <SlidingNumber
-                    value={state.repaidToPool}
-                    prefix="$"
-                    decimals={2}
+                <p className="mt-1 text-[13px] text-[#52525B]">
+                  Single-slot SPL transfer split inside Kite MerchantVault.
+                </p>
+
+                {/* Interactive AnimatedBeam Flow Canvas */}
+                <div
+                  ref={beamContainerRef}
+                  className="relative mt-4 flex min-h-[168px] items-center justify-between gap-1.5 overflow-hidden border-y border-[#E4E4E7] bg-white py-4 sm:gap-2"
+                >
+                  {/* Beam 1: Source -> Kite MerchantVault */}
+                  <AnimatedBeam
+                    containerRef={beamContainerRef}
+                    fromRef={sourceNodeRef}
+                    toRef={vaultNodeRef}
+                    curvature={0}
+                    duration={2.4}
+                    pathColor="#D4D4D8"
+                    gradientStartColor="#1D4ED8"
+                    gradientStopColor="#60A5FA"
+                    active
                   />
-                </div>
-                <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E4E4E7]">
+                  {/* Beam 2: Kite MerchantVault -> Founder Payout */}
+                  <AnimatedBeam
+                    containerRef={beamContainerRef}
+                    fromRef={vaultNodeRef}
+                    toRef={founderNodeRef}
+                    curvature={-26}
+                    duration={2.4}
+                    delay={0.35}
+                    pathColor="#D4D4D8"
+                    gradientStartColor="#1D4ED8"
+                    gradientStopColor="#3B82F6"
+                    active
+                  />
+                  {/* Beam 3: Kite MerchantVault -> Pool Repay */}
+                  <AnimatedBeam
+                    containerRef={beamContainerRef}
+                    fromRef={vaultNodeRef}
+                    toRef={poolNodeRef}
+                    curvature={26}
+                    duration={2.6}
+                    delay={0.55}
+                    pathColor="#D4D4D8"
+                    gradientStartColor="#18181B"
+                    gradientStopColor="#52525B"
+                    active={poolBeamActive}
+                  />
+
+                  {/* Source Node: Customer Checkout ($250) */}
                   <div
-                    className="h-full rounded-full bg-[#1D4ED8] transition-[width] duration-300 ease-out"
-                    style={{ width: `${state.repaidPct}%` }}
-                  />
-                </div>
-              </div>
-            </div>
+                    ref={sourceNodeRef}
+                    className="relative z-10 flex w-[96px] shrink-0 flex-col rounded-md bg-[#F5F5F5] p-2 sm:w-[132px] sm:p-2.5"
+                  >
+                    <div className="flex items-center gap-1 text-[11px] font-medium text-[#3F3F46] sm:gap-1.5 sm:text-[12px]">
+                      <ShoppingBag
+                        className="h-3.5 w-3.5 shrink-0 text-[#18181B]"
+                        strokeWidth={1.75}
+                      />
+                      <span className="truncate">{state.sourceLabel}</span>
+                    </div>
+                    <div className="mt-1 font-mono text-[13px] font-semibold text-[#18181B] tabular-nums sm:text-[14px]">
+                      {formatUsdc(state.sourceAmount)}
+                    </div>
+                  </div>
 
-            {/* Animated Beam Money-Flow Diagram + Animated List Settlement Ledger */}
-            <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-12">
-              {/* Left 6 cols: Magic UI AnimatedBeam money-flow diagram */}
-              <div className="flex flex-col justify-between rounded-xl border border-[#E4E4E7] bg-white p-4 sm:p-5 lg:col-span-6">
-                <div>
-                  <div className="flex items-center justify-between text-[13px] font-medium text-[#18181B]">
-                    <span>Atomic On-Chain Routing</span>
-                    <span className="rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#1D4ED8] tabular-nums">
-                      {state.founderSplitPct}% / {state.poolSplitPct}%
+                  {/* Center Hub Node: Kite MerchantVault */}
+                  <div
+                    ref={vaultNodeRef}
+                    className="relative z-10 flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-md bg-[#EFF6FF] text-[#1D4ED8] sm:h-14 sm:w-14"
+                    title="Kite MerchantVault PDA"
+                  >
+                    <svg
+                      width="19"
+                      height="19"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M12 2.5L20.5 10.5L12 21.5L3.5 10.5L12 2.5Z"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="M12 2.5V21.5M3.5 10.5H20.5"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        strokeOpacity="0.65"
+                      />
+                    </svg>
+                    <span className="mt-0.5 text-[11px] font-semibold leading-none tracking-tight text-[#1D4ED8]">
+                      Vault
                     </span>
                   </div>
-                  <p className="mt-1 text-[12px] text-[#52525B]">
-                    Single-slot SPL transfer split inside Kite MerchantVault.
-                  </p>
 
-                  {/* Interactive AnimatedBeam Flow Canvas */}
-                  <div
-                    ref={beamContainerRef}
-                    className="relative mt-4 flex min-h-[168px] items-center justify-between gap-2 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-4 sm:px-4"
-                  >
-                    {/* Beam 1: Source -> Kite MerchantVault */}
-                    <AnimatedBeam
-                      containerRef={beamContainerRef}
-                      fromRef={sourceNodeRef}
-                      toRef={vaultNodeRef}
-                      curvature={0}
-                      duration={2.4}
-                      pathColor="#E4E4E7"
-                      gradientStartColor="#1D4ED8"
-                      gradientStopColor="#60A5FA"
-                      active
-                    />
-                    {/* Beam 2: Kite MerchantVault -> Founder Payout */}
-                    <AnimatedBeam
-                      containerRef={beamContainerRef}
-                      fromRef={vaultNodeRef}
-                      toRef={founderNodeRef}
-                      curvature={-26}
-                      duration={2.4}
-                      delay={0.35}
-                      pathColor="#E4E4E7"
-                      gradientStartColor="#1D4ED8"
-                      gradientStopColor="#3B82F6"
-                      active
-                    />
-                    {/* Beam 3: Kite MerchantVault -> Pool Repay */}
-                    <AnimatedBeam
-                      containerRef={beamContainerRef}
-                      fromRef={vaultNodeRef}
-                      toRef={poolNodeRef}
-                      curvature={26}
-                      duration={2.6}
-                      delay={0.55}
-                      pathColor="#E4E4E7"
-                      gradientStartColor="#18181B"
-                      gradientStopColor="#71717A"
-                      active={poolBeamActive}
-                    />
-
-                    {/* Source Node: Customer Checkout ($250) */}
+                  {/* Right Output Nodes: Founder Payout + Pool Repay */}
+                  <div className="relative z-10 flex w-[100px] shrink-0 flex-col gap-2 sm:w-[136px] sm:gap-2.5">
                     <div
-                      ref={sourceNodeRef}
-                      className="relative z-10 flex w-[112px] shrink-0 flex-col rounded-xl border border-[#E4E4E7] bg-white p-2.5 shadow-[0_2px_8px_-4px_rgba(24,24,27,0.08)] sm:w-[132px]"
+                      ref={founderNodeRef}
+                      className="rounded-md bg-[#EFF6FF]/75 p-2 sm:p-2.5"
                     >
-                      <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#52525B]">
-                        <ShoppingBag
-                          className="h-3.5 w-3.5 shrink-0 text-[#18181B]"
+                      <div className="flex items-center gap-1 text-[11px] font-medium text-[#1D4ED8] sm:gap-1.5 sm:text-[12px]">
+                        <Wallet
+                          className="h-3.5 w-3.5 shrink-0"
                           strokeWidth={1.75}
                         />
-                        <span className="truncate">{state.sourceLabel}</span>
+                        <span className="truncate">Founder Payout</span>
                       </div>
-                      <div className="mt-1 font-mono text-[14px] font-semibold text-[#18181B] tabular-nums">
-                        {formatUsdc(state.sourceAmount)}
+                      <div className="mt-1 font-mono text-[13px] font-semibold text-[#18181B] tabular-nums sm:text-[14px]">
+                        {formatUsdc(state.lastCheckoutFounder)}
                       </div>
                     </div>
 
-                    {/* Center Hub Node: Kite MerchantVault */}
                     <div
-                      ref={vaultNodeRef}
-                      className="relative z-10 flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8] shadow-[0_4px_14px_-6px_rgba(29,78,216,0.3)] sm:h-14 sm:w-14"
-                      title="Kite MerchantVault PDA"
+                      ref={poolNodeRef}
+                      className={`rounded-md p-2 transition-colors duration-200 sm:p-2.5 ${
+                        poolBeamActive ? "bg-[#F5F5F5]" : "bg-[#FAFAFA]"
+                      }`}
                     >
-                      <svg
-                        width="20"
-                        height="20"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M12 2.5L20.5 10.5L12 21.5L3.5 10.5L12 2.5Z"
-                          stroke="currentColor"
-                          strokeWidth="1.9"
-                          strokeLinejoin="round"
+                      <div className="flex items-center gap-1 text-[11px] font-medium text-[#3F3F46] sm:gap-1.5 sm:text-[12px]">
+                        <Landmark
+                          className="h-3.5 w-3.5 shrink-0"
+                          strokeWidth={1.75}
                         />
-                        <path
-                          d="M12 2.5V21.5M3.5 10.5H20.5"
-                          stroke="currentColor"
-                          strokeWidth="1.4"
-                          strokeOpacity="0.65"
-                        />
-                      </svg>
-                      <span className="mt-0.5 text-[9px] font-semibold tracking-tight text-[#1D4ED8]">
-                        Vault
-                      </span>
-                    </div>
-
-                    {/* Right Output Nodes: Founder Payout + Pool Repay */}
-                    <div className="relative z-10 flex w-[116px] shrink-0 flex-col gap-2.5 sm:w-[136px]">
-                      <div
-                        ref={founderNodeRef}
-                        className="rounded-xl border border-[#BFDBFE] bg-white p-2.5 shadow-[0_2px_8px_-4px_rgba(29,78,216,0.12)]"
-                      >
-                        <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#1D4ED8]">
-                          <Wallet
-                            className="h-3.5 w-3.5 shrink-0"
-                            strokeWidth={1.75}
-                          />
-                          <span className="truncate">Founder Payout</span>
-                        </div>
-                        <div className="mt-1 font-mono text-[14px] font-semibold text-[#18181B] tabular-nums">
-                          {formatUsdc(state.lastCheckoutFounder)}
-                        </div>
+                        <span className="truncate">{state.poolNodeLabel}</span>
                       </div>
-
-                      <div
-                        ref={poolNodeRef}
-                        className={`rounded-xl border p-2.5 transition-opacity duration-200 ${
-                          poolBeamActive
-                            ? "border-[#E4E4E7] bg-white shadow-[0_2px_8px_-4px_rgba(24,24,27,0.08)]"
-                            : "border-[#E4E4E7] bg-[#F5F5F5] opacity-70"
-                        }`}
-                      >
-                        <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#52525B]">
-                          <Landmark
-                            className="h-3.5 w-3.5 shrink-0"
-                            strokeWidth={1.75}
-                          />
-                          <span className="truncate">{state.poolNodeLabel}</span>
-                        </div>
-                        <div className="mt-1 font-mono text-[14px] font-semibold text-[#18181B] tabular-nums">
-                          {formatUsdc(state.poolNodeAmount)}
-                        </div>
+                      <div className="mt-1 font-mono text-[13px] font-semibold text-[#18181B] tabular-nums sm:text-[14px]">
+                        {formatUsdc(state.poolNodeAmount)}
                       </div>
                     </div>
                   </div>
                 </div>
-
-                <div className="mt-4 border-t border-[#E4E4E7] pt-3 text-[12px] text-[#52525B]">
-                  5.0% flat protocol fee · Zero compounding interest · Exact
-                  payoff cap
-                </div>
               </div>
 
-              {/* Right 6 cols: Magic UI AnimatedList Settlement Ledger */}
-              <div className="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white lg:col-span-6">
-                <div className="flex items-center justify-between border-b border-[#E4E4E7] bg-[#FAFAFA] px-4 py-2.5 text-[12px] font-medium text-[#52525B]">
-                  <span>Recent Vault Activity</span>
-                  <span className="font-mono text-[11px] text-[#71717A] tabular-nums">
-                    Settlement Ledger
-                  </span>
-                </div>
-                <AnimatedList className="divide-y divide-[#E4E4E7]">
-                  {state.events.map((ev) => (
-                    <AnimatedListItem
-                      key={ev.id}
-                      className="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-3 text-[13px]"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="shrink-0 rounded border border-[#E4E4E7] bg-[#F5F5F5] px-2 py-0.5 font-mono text-[11px] font-medium text-[#18181B] tabular-nums">
-                            {ev.instruction}
-                          </span>
-                          <span className="truncate text-[#52525B]">
-                            {ev.detail}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-3 font-mono text-[12px] font-medium tabular-nums">
-                        <span
-                          className={
-                            ev.positive ? "text-[#1D4ED8]" : "text-[#18181B]"
-                          }
-                        >
-                          {ev.founderDelta}
+              <div className="mt-4 text-[13px] text-[#52525B]">
+                5.0% flat protocol fee · Zero compounding interest · Exact
+                payoff cap
+              </div>
+            </div>
+
+            {/* Right 6 cols: Magic UI AnimatedList Settlement Ledger */}
+            <div className="min-w-0 lg:col-span-6">
+              <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-2.5 text-[13px] font-medium text-[#18181B]">
+                <span>Recent Vault Activity</span>
+                <span className="font-mono text-[12px] text-[#52525B] tabular-nums">
+                  Settlement Ledger
+                </span>
+              </div>
+              <AnimatedList className="mt-1 divide-y divide-[#E4E4E7]">
+                {state.events.map((ev) => (
+                  <AnimatedListItem
+                    key={ev.id}
+                    className="flex flex-wrap items-center justify-between gap-2 bg-white px-1 py-3 text-[13px]"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="shrink-0 rounded bg-[#F5F5F5] px-2 py-0.5 font-mono text-[11px] font-medium text-[#18181B] tabular-nums">
+                          {ev.instruction}
                         </span>
-                        <span className="text-[#71717A]">{ev.poolDelta}</span>
+                        <span className="truncate text-[#3F3F46]">
+                          {ev.detail}
+                        </span>
                       </div>
-                    </AnimatedListItem>
-                  ))}
-                </AnimatedList>
-              </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-3 font-mono text-[12px] font-medium tabular-nums">
+                      <span
+                        className={
+                          ev.positive ? "text-[#1D4ED8]" : "text-[#18181B]"
+                        }
+                      >
+                        {ev.founderDelta}
+                      </span>
+                      <span className="text-[#52525B]">{ev.poolDelta}</span>
+                    </div>
+                  </AnimatedListItem>
+                ))}
+              </AnimatedList>
             </div>
           </div>
         </div>

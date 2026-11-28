@@ -108,17 +108,21 @@ export function LandingArchitecture() {
                   className="flex flex-col justify-between p-7 sm:p-8"
                 >
                   <div>
-                    <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]">
-                      <PillarIcon className="h-5 w-5" strokeWidth={1.75} />
+                    <div className="flex items-start gap-2.5">
+                      <PillarIcon
+                        className="mt-1 h-5 w-5 shrink-0 text-[#1D4ED8]"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <h3 className="font-editorial text-[22px] leading-[1.2] text-[#18181B]">
+                        {pillar.title}
+                      </h3>
                     </div>
-                    <h3 className="font-editorial mt-5 text-[22px] leading-[1.2] text-[#18181B]">
-                      {pillar.title}
-                    </h3>
                     <p className="landing-sm mt-3 leading-[1.6] text-[#52525B]">
                       {pillar.body}
                     </p>
                   </div>
-                  <div className="mt-6 border-t border-[#E4E4E7] pt-4 font-mono text-[12px] font-medium text-[#71717A] tabular-nums">
+                  <div className="mt-6 border-t border-[#E4E4E7] pt-4 font-mono text-[12px] font-medium text-[#52525B] tabular-nums">
                     {pillar.seed}
                   </div>
                 </article>

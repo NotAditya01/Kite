@@ -275,7 +275,7 @@ export function LandingScrollStage() {
                 className="w-full max-w-md lg:w-auto lg:min-w-[340px]"
               >
                 <legend className="sr-only">Vault lifecycle stage</legend>
-                <div className="grid grid-cols-3 rounded-md border border-[#D4D4D8] bg-[#E4E4E7]/80 p-[3px]">
+                <div className="grid grid-cols-3 rounded-md bg-[#E4E4E7]/80 p-[3px]">
                   {VAULT_STAGES.map((stage) => {
                     const checked = metrics.activeStageIndex === stage.index;
                     return (
@@ -284,7 +284,7 @@ export function LandingScrollStage() {
                         data-checked={checked}
                         className={`landing-sm flex min-h-[36px] cursor-pointer items-center justify-center rounded-[4px] px-3 py-1.5 font-medium transition-colors duration-150 ${
                           checked
-                            ? "bg-white text-[#1D4ED8] shadow-[0_1px_2px_rgba(24,24,27,0.06)] ring-1 ring-inset ring-[#D4D4D8]"
+                            ? "bg-white text-[#1D4ED8] shadow-[0_1px_2px_rgba(24,24,27,0.06)]"
                             : "text-[#52525B] hover:text-[#18181B]"
                         }`}
                       >
@@ -328,10 +328,8 @@ export function LandingScrollStage() {
                             jumpToProgress(stage.anchorProgress, true);
                           }
                         }}
-                        className={`cursor-pointer py-5 transition-opacity duration-200 first:pt-0 last:pb-0 ${
-                          isActive
-                            ? "opacity-100"
-                            : "opacity-50 hover:opacity-85"
+                        className={`cursor-pointer py-5 transition-colors duration-200 first:pt-0 last:pb-0 ${
+                          isActive ? "pl-3 border-l-2 border-[#1D4ED8]" : "pl-3 border-l-2 border-transparent hover:border-[#D4D4D8]"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-3">
@@ -341,10 +339,10 @@ export function LandingScrollStage() {
                             }`}
                           >
                             <span
-                              className={`inline-flex h-6 w-6 items-center justify-center rounded-[4px] border ${
+                              className={`inline-flex h-6 w-6 items-center justify-center rounded-[4px] ${
                                 isActive
-                                  ? "border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]"
-                                  : "border-[#D4D4D8] bg-[#F5F5F5] text-[#52525B]"
+                                  ? "bg-[#EFF6FF] text-[#1D4ED8]"
+                                  : "bg-[#F5F5F5] text-[#52525B]"
                               }`}
                             >
                               <StageIcon
@@ -354,11 +352,15 @@ export function LandingScrollStage() {
                             </span>
                             <span>{stage.stepLabel}</span>
                           </span>
-                          <span className="rounded-[4px] border border-[#D4D4D8] bg-[#F5F5F5] px-2 py-0.5 font-mono text-[11px] font-medium text-[#52525B] tabular-nums">
+                          <span className="rounded-[4px] bg-[#F5F5F5] px-2 py-0.5 font-mono text-[12px] font-medium text-[#52525B] tabular-nums">
                             {stage.instruction}
                           </span>
                         </div>
-                        <h3 className="font-editorial mt-2.5 text-[21px] leading-[1.2] text-[#18181B]">
+                        <h3
+                          className={`font-editorial mt-2.5 text-[21px] leading-[1.2] transition-colors ${
+                            isActive ? "text-[#18181B]" : "text-[#52525B]"
+                          }`}
+                        >
                           {stage.title}
                         </h3>
                         <p className="landing-sm mt-2 max-w-[48ch] text-[#52525B]">
@@ -404,24 +406,15 @@ export function LandingScrollStage() {
                 </div>
               </div>
 
-              {/* Right 7 columns: Subtle textured Cobalt mat framing the white live walkthrough card */}
-              <div className="bg-[#FAFAFA] p-3.5 sm:p-5 lg:col-span-7">
-                <div
-                  className="h-full rounded-md border border-[#BFDBFE] bg-[#EFF6FF] p-3.5 sm:p-5"
-                  style={{
-                    backgroundImage:
-                      "radial-gradient(rgba(29, 78, 216, 0.16) 1px, transparent 1px), repeating-linear-gradient(-45deg, rgba(29, 78, 216, 0.025) 0px, rgba(29, 78, 216, 0.025) 1px, transparent 1px, transparent 10px)",
-                    backgroundSize: "14px 14px, 14px 14px",
-                  }}
-                >
-                  <div className="flex h-full flex-col justify-between rounded-md border border-[#D4D4D8] bg-white p-5 shadow-[0_10px_28px_-16px_rgba(29,78,216,0.22),0_1px_3px_rgba(24,24,27,0.06)] sm:p-6">
+              {/* Right 7 columns: Clean plain surface for live walkthrough */}
+              <div className="flex flex-col justify-between bg-[#FAFAFA] p-5 sm:p-7 lg:col-span-7">
                     {/* Live SVG liquidity routing diagram */}
                     <div className="relative border-b border-[#D4D4D8] pb-6">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <span className="landing-sm font-medium text-[#52525B]">
                           Live on-chain liquidity routing
                         </span>
-                        <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-0.5 font-mono text-[12px] font-medium text-[#1D4ED8] tabular-nums">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EFF6FF] px-2.5 py-0.5 font-mono text-[12px] font-medium text-[#1D4ED8] tabular-nums">
                           <span className="h-1.5 w-1.5 rounded-full bg-[#1D4ED8]" />
                           {metrics.activeStageIndex === 0
                             ? "Disbursing 500.00 kUSDC"
@@ -551,7 +544,7 @@ export function LandingScrollStage() {
                           x="28"
                           y="108"
                           fill="#52525B"
-                          fontSize="12.5"
+                          fontSize="13"
                           fontWeight="500"
                         >
                           {advanceFlowActive ? "Liquidity source" : "Customer checkout"}
@@ -601,7 +594,7 @@ export function LandingScrollStage() {
                           x="490"
                           y="54"
                           fill="#1D4ED8"
-                          fontSize="12.5"
+                          fontSize="13"
                           fontWeight="600"
                         >
                           Founder wallet ({metrics.founderSplitPct}%)
@@ -639,7 +632,7 @@ export function LandingScrollStage() {
                               ? "#1D4ED8"
                               : "#52525B"
                           }
-                          fontSize="12.5"
+                          fontSize="13"
                           fontWeight="500"
                         >
                           {metrics.remainingDebtUsdc <= 0.01
@@ -721,8 +714,6 @@ export function LandingScrollStage() {
                         </span>
                       </div>
                     </div>
-                  </div>
-                </div>
               </div>
             </div>
           </div>

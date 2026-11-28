@@ -119,7 +119,7 @@ export function WalletModal({ open, onOpenChange }: WalletModalProps) {
                       icon={ArrowRight01Icon}
                       size={16}
                       strokeWidth={1.8}
-                      className="text-[#71717A] transition-transform group-hover:translate-x-0.5 group-hover:text-[#18181B]"
+                      className="text-[#52525B] transition-transform group-hover:translate-x-0.5 group-hover:text-[#18181B]"
                     />
                   </div>
                 </button>
@@ -127,7 +127,7 @@ export function WalletModal({ open, onOpenChange }: WalletModalProps) {
             })}
           </div>
 
-          <div className="mt-5 flex items-start gap-2.5 rounded-lg border border-[#E4E4E7] bg-[#F5F5F5] px-3.5 py-3 text-[13px] text-[#52525B]">
+          <div className="mt-5 flex items-start gap-2.5 rounded-lg bg-[#F5F5F5]/80 px-3.5 py-3 text-[13px] text-[#52525B]">
             <HugeiconsIcon
               icon={ShieldBlockchainIcon}
               size={16}
