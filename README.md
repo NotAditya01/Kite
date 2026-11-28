@@ -4,8 +4,8 @@
 
 Zero fixed monthly EMI Â· **5.0% flat protocol fee** Â· **Exact payoff cap** Â· **100% automatic merchant pass-through once repaid**
 
-> **Hackathon:** Dev3pack Global Hackathon (Nov 27â€“29, 2026) â€” Open Source, Solana Devnet  
-> **Tracks:** Best App Overall on Solana Â· Best DeFi App on Solana Â· Best Solana app powered by Pollar Â· Best Solana app using Firecrawl  
+> **Hackathon:** Dev3pack Global Hackathon
+> **Tracks:** Best App Overall on Solana · Best DeFi App on Solana · Best Solana app powered by Pollar · Best Solana app using Firecrawl  
 > **Deployed Devnet Program ID:** [`9ka46GuVNqdLggFQAYaCyRU4MiRBwmtRoUi6Kq7pDV4f`](https://explorer.solana.com/address/9ka46GuVNqdLggFQAYaCyRU4MiRBwmtRoUi6Kq7pDV4f?cluster=devnet) (Anchor `0.30.1`)  
 > **Live Demo URL:** [https://kite-three-omega.vercel.app](https://kite-three-omega.vercel.app)  
 > **Demo Video URL:** [https://youtu.be/kmgli0W4V90](https://youtu.be/kmgli0W4V90)
