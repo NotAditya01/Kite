@@ -242,18 +242,23 @@ export function verifyGateToken<G extends GateType>(
 // SSRF-Safe Domain Ownership Verification
 // ---------------------------------------------------------------------------
 
-function isPrivateIpAddress(ip: string): boolean {
+export function isPrivateIpAddress(ip: string): boolean {
   const family = net.isIP(ip);
   if (family === 4) {
     const parts = ip.split(".").map(Number);
-    const [a, b] = parts;
-    if (a === 10) return true;
-    if (a === 127) return true;
-    if (a === 0) return true;
-    if (a === 169 && b === 254) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 100 && b >= 64 && b <= 127) return true;
+    const [a, b, c] = parts;
+    if (a === 10) return true; // 10.0.0.0/8 (RFC1918)
+    if (a === 127) return true; // 127.0.0.0/8 (loopback)
+    if (a === 0) return true; // 0.0.0.0/8
+    if (a === 169 && b === 254) return true; // 169.254.0.0/16 (link-local)
+    if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12 (RFC1918)
+    if (a === 192 && b === 168) return true; // 192.168.0.0/16 (RFC1918)
+    if (a === 100 && b >= 64 && b <= 127) return true; // 100.64.0.0/10 (CGNAT)
+    if (a === 192 && b === 0 && c === 2) return true; // 192.0.2.0/24 (TEST-NET-1)
+    if (a === 198 && (b === 18 || b === 19)) return true; // 198.18.0.0/15 (benchmarking)
+    if (a === 198 && b === 51 && c === 100) return true; // 198.51.100.0/24 (TEST-NET-2)
+    if (a === 203 && b === 0 && c === 113) return true; // 203.0.113.0/24 (TEST-NET-3)
+    if (a >= 224) return true; // 224.0.0.0/4 (multicast) & 240.0.0.0/4 (reserved)
     return false;
   }
   if (family === 6) {
@@ -268,8 +273,16 @@ function isPrivateIpAddress(ip: string): boolean {
     ) {
       return true;
     }
+    if (clean.startsWith("ff")) return true; // Multicast ff00::/8
     const mappedV4 = clean.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
     if (mappedV4) return isPrivateIpAddress(mappedV4[1]);
+    const mappedV4Hex = clean.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+    if (mappedV4Hex) {
+      const hi = parseInt(mappedV4Hex[1], 16);
+      const lo = parseInt(mappedV4Hex[2], 16);
+      const ipv4 = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+      return isPrivateIpAddress(ipv4);
+    }
     return false;
   }
   return true;
@@ -339,6 +352,45 @@ async function assertHostnameResolvesPublic(hostname: string): Promise<boolean> 
   }
 }
 
+async function readResponseTextCapped(
+  res: Response,
+  maxBytes: number
+): Promise<string> {
+  if (!res.body) {
+    return (await res.text()).slice(0, maxBytes);
+  }
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (totalBytes < maxBytes) {
+      const { done, value } = await reader.read();
+      if (done || !value) break;
+      const remaining = maxBytes - totalBytes;
+      if (value.byteLength <= remaining) {
+        chunks.push(value);
+        totalBytes += value.byteLength;
+      } else {
+        chunks.push(value.subarray(0, remaining));
+        totalBytes += remaining;
+        await reader.cancel().catch(() => undefined);
+        break;
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const combined = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: false }).decode(combined);
+}
+
 async function safeFetchText(
   urlStr: string,
   timeoutMs = 7_000,
@@ -388,13 +440,11 @@ async function safeFetchText(
         signal: AbortSignal.timeout(timeoutMs),
       });
       if (!res2.ok) return null;
-      const text2 = await res2.text();
-      return text2.slice(0, maxBytes);
+      return await readResponseTextCapped(res2, maxBytes);
     }
 
     if (!res.ok) return null;
-    const text = await res.text();
-    return text.slice(0, maxBytes);
+    return await readResponseTextCapped(res, maxBytes);
   } catch {
     return null;
   }

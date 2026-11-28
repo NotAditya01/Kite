@@ -63,13 +63,22 @@ export function DashboardKpis({
   const lenderPct = Math.round(repaymentBps / 100);
   const merchantPct = 100 - lenderPct;
 
-  const totalCycleBase = totalRepaidBase + remainingDebtBase;
+  const maxObligationBase =
+    creditLimitBase > 0n
+      ? creditLimitBase + (creditLimitBase * BigInt(feeBps)) / 10_000n
+      : remainingDebtBase;
+  const obligationScaleBase =
+    maxObligationBase > remainingDebtBase ? maxObligationBase : remainingDebtBase;
+
   let progressPct = 0;
   let progressStateLabel = "Register store to activate split";
 
   if (merchantVault) {
-    if (remainingDebtBase > 0n && totalCycleBase > 0n) {
-      progressPct = Number((totalRepaidBase * 10_000n) / totalCycleBase) / 100;
+    if (remainingDebtBase > 0n && obligationScaleBase > 0n) {
+      // Track current remaining obligation against max line obligation so prior
+      // lifetime totalRepaid never inflates a fresh advance's initial progress.
+      progressPct =
+        Number((remainingDebtBase * 10_000n) / obligationScaleBase) / 100;
       progressStateLabel = `Auto-repaying (${merchantPct}/${lenderPct})`;
     } else if (remainingDebtBase === 0n && totalRepaidBase > 0n) {
       progressPct = 100;
@@ -234,7 +243,9 @@ export function DashboardKpis({
       <div className="min-w-0 rounded-xl border border-[#E4E4E7] bg-white p-5">
         <div className="flex items-center justify-between">
           <span className="text-[13px] font-medium text-[#52525B]">
-            {merchantPct}/{lenderPct} repayment progress
+            {remainingDebtBase > 0n
+              ? `${merchantPct}/${lenderPct} active obligation`
+              : `${merchantPct}/${lenderPct} repayment status`}
           </span>
           <HugeiconsIcon
             icon={ChartLineData01Icon}
@@ -246,7 +257,9 @@ export function DashboardKpis({
 
         <div className="mt-3 flex items-baseline justify-between gap-2">
           <span className="font-mono text-[26px] font-medium tracking-tight text-[#18181B] tabular-nums">
-            {clampedPct.toFixed(1)}%
+            {remainingDebtBase > 0n
+              ? formatUsdc(remainingDebtUsdc)
+              : `${clampedPct.toFixed(1)}%`}
           </span>
           <span className="shrink-0 rounded bg-[#EFF6FF] px-2 py-0.5 font-mono text-[11px] font-medium text-[#1D4ED8] tabular-nums">
             {merchantPct}% You / {lenderPct}% Pool
@@ -257,7 +270,11 @@ export function DashboardKpis({
           <Progress.Root
             value={clampedPct}
             max={100}
-            aria-label="Advance repayment progress"
+            aria-label={
+              remainingDebtBase > 0n
+                ? "Remaining obligation relative to credit line"
+                : "Advance repayment status"
+            }
             className="relative h-2 w-full overflow-hidden rounded-full bg-[#E4E4E7]"
           >
             <Progress.Indicator
@@ -273,7 +290,7 @@ export function DashboardKpis({
           <span className="truncate">{progressStateLabel}</span>
           {remainingDebtBase > 0n && (
             <span className="shrink-0 font-mono text-[#18181B] tabular-nums">
-              {formatUsdc(remainingDebtUsdc)} left
+              {formatUsdc(totalRepaidUsdc, { compact: true })} lifetime repaid
             </span>
           )}
         </div>

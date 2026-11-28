@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import bs58 from "bs58";
+import { usePollar } from "@pollar/react";
+import { useWallet } from "@solana/wallet-adapter-react";
 import {
   ArrowRight,
   BadgeCheck,
@@ -105,6 +108,9 @@ export function UnderwriteCard({
   onVerifyKyc,
   onUnderwrite,
 }: UnderwriteCardProps) {
+  const { signMessage } = useWallet();
+  const { getClient: getPollarClient } = usePollar();
+
   const [siteUrl, setSiteUrl] = useState<string>("https://linear.app/pricing");
   const [result, setResult] = useState<UnderwriteActionResult | null>(null);
 
@@ -232,20 +238,67 @@ export function UnderwriteCard({
 
   const handleVerifyKycSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    let pollarAccessToken: string | undefined;
+    try {
+      const authState = getPollarClient().getAuthState();
+      if (authState.step === "authenticated") {
+        pollarAccessToken = authState.session.token.accessToken || undefined;
+      }
+    } catch {
+      // Pollar client unavailable or unauthenticated; proceed with Devnet solo-KYC
+    }
+
     await onVerifyKyc({
       fullName: kycFullName,
       country: kycCountry,
       idLast4: kycIdLast4,
+      pollarAccessToken,
     });
   };
 
   const handleApplyOnChain = async () => {
     if (!allGatesVerified) return;
     setResult(null);
+
+    if (!effectiveAuthority) {
+      setResult({
+        ok: false,
+        message: "Connect your merchant Solana wallet before applying on-chain.",
+      });
+      return;
+    }
+
+    if (!signMessage) {
+      setResult({
+        ok: false,
+        message:
+          "Your connected wallet does not support message signing (signMessage). Connect Phantom or Solflare to authorize on-chain credit updates.",
+      });
+      return;
+    }
+
+    const signatureTimestamp = Date.now();
+    const messageText = `kite-underwrite:${effectiveAuthority}:${signatureTimestamp}`;
+    let walletSignature: string;
+    try {
+      const sigBytes = await signMessage(new TextEncoder().encode(messageText));
+      walletSignature = bs58.encode(sigBytes);
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Wallet signature request was rejected.";
+      setResult({
+        ok: false,
+        message: `Wallet signature required to apply credit limit on-chain: ${msg}`,
+      });
+      return;
+    }
+
     const res = await onUnderwrite(siteUrl, true, {
       domainToken: domainGate?.token,
       revenueToken: revenueGate?.token,
       kycToken: kycGate?.token,
+      walletSignature,
+      signatureTimestamp,
     });
     setResult(res);
   };
@@ -264,7 +317,7 @@ export function UnderwriteCard({
   return (
     <section
       id="underwrite"
-      aria-label="3-Gate Verified AI Underwriting"
+      aria-label="Firecrawl-Powered Deterministic SaaS Underwriting"
       className="min-w-0 max-w-full rounded-xl border border-[#E4E4E7] bg-white p-5 sm:p-6"
     >
       {/* Header */}
@@ -276,7 +329,7 @@ export function UnderwriteCard({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-[16px] font-medium text-[#18181B]">
-                AI Auto-Underwriting &amp; 3-Gate Verification
+                Firecrawl-Powered Deterministic SaaS Underwriting
               </h2>
               <span className="rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 font-mono text-[11px] font-medium text-[#1D4ED8]">
                 {allGatesVerified ? "3/3 Gates Ready" : "Estimate Only"}
@@ -953,7 +1006,7 @@ export function UnderwriteCard({
           </div>
           <p className="mt-0.5 text-[13px] text-[#52525B]">
             {effectivePreviewCap !== null && revenueGate
-              ? `Starter Cap enforced: min(${formatUsdc(result?.suggestedLimitUsdc ?? 0)} AI estimate, ${formatUsdc(revenueGate.starterCapUsdc)} cap) = ${formatUsdc(effectivePreviewCap)} kUSDC.`
+              ? `Starter Cap enforced: min(${formatUsdc(result?.suggestedLimitUsdc ?? 0)} Firecrawl score estimate, ${formatUsdc(revenueGate.starterCapUsdc)} cap) = ${formatUsdc(effectivePreviewCap)} kUSDC.`
               : revenueGate?.verified
                 ? `Verified Starter Cap: ${formatUsdc(revenueGate.starterCapUsdc)} kUSDC (50% of 30-day revenue, clamped $1k–$10k).`
                 : "On-chain credit limit is capped by your verified 30-day revenue Starter Cap."}

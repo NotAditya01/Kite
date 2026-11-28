@@ -70,6 +70,36 @@ pub mod kite_vault {
         Ok(())
     }
 
+    pub fn withdraw_pool(ctx: Context<WithdrawPool>, amount: u64) -> Result<()> {
+        require!(amount > 0, KiteError::InvalidAmount);
+        require!(
+            ctx.accounts.pool_usdc_ata.amount >= amount,
+            KiteError::InsufficientPoolLiquidity
+        );
+
+        let pool_bump = ctx.accounts.lender_pool.bump;
+        let pool_seeds: &[&[&[u8]]] = &[&[LENDER_POOL_SEED, &[pool_bump]]];
+
+        let cpi_accounts = Transfer {
+            from: ctx.accounts.pool_usdc_ata.to_account_info(),
+            to: ctx.accounts.admin_usdc_ata.to_account_info(),
+            authority: ctx.accounts.lender_pool.to_account_info(),
+        };
+        let cpi_ctx = CpiContext::new_with_signer(
+            ctx.accounts.token_program.to_account_info(),
+            cpi_accounts,
+            pool_seeds,
+        );
+        token::transfer(cpi_ctx, amount)?;
+
+        emit!(PoolWithdrawn {
+            admin: ctx.accounts.admin.key(),
+            amount,
+        });
+
+        Ok(())
+    }
+
     pub fn register_merchant(
         ctx: Context<RegisterMerchant>,
         merchant_pollar_wallet: Pubkey,
@@ -77,11 +107,15 @@ pub mod kite_vault {
         repayment_bps: u16,
     ) -> Result<()> {
         require!((100..=5000).contains(&repayment_bps), KiteError::InvalidBps);
+        // Ignore caller-supplied credit_limit to prevent self-granted arbitrary credit lines.
+        // Credit limits start at $0 and are only granted by LenderPool.admin via `update_credit_limit`
+        // after 3-Gate Verification + Firecrawl underwriting.
+        let _ = credit_limit;
 
         let vault = &mut ctx.accounts.merchant_vault;
         vault.merchant_authority = ctx.accounts.merchant_authority.key();
         vault.merchant_pollar_wallet = merchant_pollar_wallet;
-        vault.credit_limit = credit_limit;
+        vault.credit_limit = 0;
         vault.remaining_debt = 0;
         vault.total_volume = 0;
         vault.total_repaid = 0;
@@ -427,6 +461,33 @@ pub struct FundPool<'info> {
 }
 
 #[derive(Accounts)]
+pub struct WithdrawPool<'info> {
+    #[account(mut)]
+    pub admin: Signer<'info>,
+    #[account(
+        mut,
+        seeds = [LENDER_POOL_SEED],
+        bump = lender_pool.bump,
+        has_one = admin
+    )]
+    pub lender_pool: Account<'info, LenderPool>,
+    #[account(
+        mut,
+        token::mint = lender_pool.usdc_mint,
+        token::authority = lender_pool,
+        constraint = pool_usdc_ata.key() == get_associated_token_address(&lender_pool.key(), &lender_pool.usdc_mint)
+    )]
+    pub pool_usdc_ata: Account<'info, TokenAccount>,
+    #[account(
+        mut,
+        token::mint = lender_pool.usdc_mint,
+        token::authority = admin
+    )]
+    pub admin_usdc_ata: Account<'info, TokenAccount>,
+    pub token_program: Program<'info, Token>,
+}
+
+#[derive(Accounts)]
 pub struct RegisterMerchant<'info> {
     #[account(mut)]
     pub merchant_authority: Signer<'info>,
@@ -620,6 +681,12 @@ pub struct RepayAdvance<'info> {
     )]
     pub pool_usdc_ata: Account<'info, TokenAccount>,
     pub token_program: Program<'info, Token>,
+}
+
+#[event]
+pub struct PoolWithdrawn {
+    pub admin: Pubkey,
+    pub amount: u64,
 }
 
 #[event]

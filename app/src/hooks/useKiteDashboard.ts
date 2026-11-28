@@ -122,6 +122,8 @@ export interface UnderwriteGateTokens {
   domainToken?: string;
   revenueToken?: string;
   kycToken?: string;
+  walletSignature?: string;
+  signatureTimestamp?: number;
 }
 
 export interface UnderwriteActionResult extends ActionResult {
@@ -563,10 +565,10 @@ export function useKiteDashboard(): KiteDashboardState {
         };
       }
 
-      if (!Number.isFinite(input.creditLimitUsdc) || input.creditLimitUsdc <= 0) {
+      if (!Number.isFinite(input.creditLimitUsdc) || input.creditLimitUsdc < 0) {
         return {
           ok: false,
-          message: "Credit limit must be greater than $0.",
+          message: "Credit limit must be a valid non-negative number.",
         };
       }
 
@@ -583,8 +585,8 @@ export function useKiteDashboard(): KiteDashboardState {
         id: activityId,
         type: "register",
         label: "Register MerchantVault",
-        subtitle: `Credit limit $${input.creditLimitUsdc.toLocaleString()} · ${(input.repaymentBps / 100).toFixed(0)}% auto-repay`,
-        amountUsdc: input.creditLimitUsdc,
+        subtitle: `Starts at $0 credit limit · ${(input.repaymentBps / 100).toFixed(0)}% auto-repay`,
+        amountUsdc: 0,
         status: "pending",
         timestampMs: Date.now(),
         source: "session",
@@ -1175,6 +1177,8 @@ export function useKiteDashboard(): KiteDashboardState {
                   domainToken: resolvedDomainToken,
                   revenueToken: resolvedRevenueToken,
                   kycToken: resolvedKycToken,
+                  walletSignature: gateTokens?.walletSignature,
+                  signatureTimestamp: gateTokens?.signatureTimestamp,
                 }
               : {}),
           }),
@@ -1209,7 +1213,7 @@ export function useKiteDashboard(): KiteDashboardState {
             failedGate: payload.failedGate,
             message:
               payload.error ||
-              "AI underwriting request failed. Check server configuration.",
+              "Underwriting request failed. Check server configuration.",
           };
         }
 

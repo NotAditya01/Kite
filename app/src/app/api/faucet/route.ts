@@ -3,6 +3,7 @@ import bs58 from "bs58";
 import { Connection, Keypair, PublicKey } from "@solana/web3.js";
 import { getOrCreateAssociatedTokenAccount, mintTo } from "@solana/spl-token";
 import { KUSDC_DECIMALS } from "@/lib/kite-program";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
 const DEFAULT_FAUCET_AMOUNT = 1_000; // 1,000 kUSDC
 const MAX_FAUCET_AMOUNT = 10_000; // 10,000 kUSDC per request
 const DEFAULT_DEVNET_RPC = "https://api.devnet.solana.com";
+const FAUCET_RATE_LIMIT_MS = 15_000; // 1 request per 15s per IP / recipient pubkey
 
 function parseFaucetKeypair(rawSecret: string): Keypair {
   const trimmed = rawSecret.trim();
@@ -66,6 +68,24 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "Invalid recipient Solana public key" },
         { status: 400 }
+      );
+    }
+
+    const clientIp = getClientIp(request);
+    const rateCheck = checkRateLimit(
+      "faucet",
+      [`ip:${clientIp}`, `pk:${recipientPubkey.toBase58()}`],
+      FAUCET_RATE_LIMIT_MS
+    );
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        {
+          error: `Rate limit exceeded. Please wait ${rateCheck.retryAfterSec}s before requesting faucet funds again.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rateCheck.retryAfterSec) },
+        }
       );
     }
 

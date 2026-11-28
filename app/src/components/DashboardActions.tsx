@@ -84,7 +84,6 @@ export function DashboardActions({
   const [faucetResult, setFaucetResult] = useState<ActionResult | null>(null);
 
   const [payoutWallet, setPayoutWallet] = useState<string>("");
-  const [creditLimitStr, setCreditLimitStr] = useState<string>("2500");
   const [repaymentBps, setRepaymentBps] = useState<number>(2000);
   const [registerResult, setRegisterResult] = useState<ActionResult | null>(
     null
@@ -158,7 +157,7 @@ export function DashboardActions({
     setRegisterResult(null);
     const res = await onRegisterStore({
       merchantPollarWallet: payoutWallet.trim(),
-      creditLimitUsdc: Number(creditLimitStr),
+      creditLimitUsdc: 0,
       repaymentBps,
     });
     setRegisterResult(res);
@@ -553,38 +552,22 @@ export function DashboardActions({
 
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label
-                    htmlFor="kite-credit-limit"
-                    className="text-[13px] font-medium text-[#18181B]"
-                  >
-                    Credit limit (kUSDC)
-                  </label>
-                  <div className="flex flex-wrap gap-1.5">
-                    {[1000, 2500, 5000].map((preset) => (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => setCreditLimitStr(String(preset))}
-                        className={`inline-flex min-h-8 items-center rounded-full px-3 py-1 font-mono text-[12px] transition ${
-                          creditLimitStr === String(preset)
-                            ? "bg-[#18181B] text-white"
-                            : "bg-[#F5F5F5] text-[#52525B] hover:text-[#18181B]"
-                        }`}
-                      >
-                        ${preset.toLocaleString()}
-                      </button>
-                    ))}
-                  </div>
+                  <span className="text-[13px] font-medium text-[#18181B]">
+                    Initial on-chain credit limit
+                  </span>
+                  <span className="rounded-full bg-[#EFF6FF] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#1D4ED8]">
+                    $0 until verified
+                  </span>
                 </div>
-                <input
-                  id="kite-credit-limit"
-                  type="number"
-                  min={1}
-                  step="any"
-                  value={creditLimitStr}
-                  onChange={(e) => setCreditLimitStr(e.target.value)}
-                  className="mt-1.5 h-11 w-full rounded-lg border border-[#D4D4D8] bg-white px-3.5 font-mono text-[14px] text-[#18181B] tabular-nums focus:border-[#1D4ED8] focus:outline-none"
-                />
+                <div className="mt-1.5 flex h-11 items-center justify-between rounded-lg border border-[#E4E4E7] bg-[#F5F5F5]/80 px-3.5 font-mono text-[14px] text-[#52525B] tabular-nums">
+                  <span>$0.00</span>
+                  <span className="text-[12px]">kUSDC</span>
+                </div>
+                <p className="mt-1.5 text-[12px] leading-snug text-[#52525B]">
+                  For pool security, <code className="font-mono text-[11px] text-[#18181B]">register_merchant</code> initializes{" "}
+                  <code className="font-mono text-[11px] text-[#18181B]">credit_limit = $0</code>. Complete 3-Gate Underwrite above to unlock your verified credit line via{" "}
+                  <code className="font-mono text-[11px] text-[#18181B]">update_credit_limit</code>.
+                </p>
               </div>
 
               <div>

@@ -650,11 +650,14 @@ export function useMerchantCheckout(
 
         await refresh();
 
+        const lenderPct = Math.round(merchantVault.repaymentBps / 100);
+        const merchantPct = 100 - lenderPct;
+
         if (!settleRes.ok || !settleRes.payload.signature) {
           return makeError(
             `Payment reached MerchantVault escrow, but auto-settlement returned: ${
               settleRes.payload.error || "Unknown relayer error"
-            }. Click "Settle Pending Escrow" to complete the 80/20 split.`,
+            }. Click "Settle Pending Escrow" to complete the ${merchantPct}/${lenderPct} split.`,
             [transferLink],
             "partial",
             "Payment in Escrow — Ready to Settle"
@@ -666,7 +669,7 @@ export function useMerchantCheckout(
           id: `pollar-ok-${Date.now()}`,
           path: "pollar",
           status: "success",
-          title: "Pollar Payment & 80/20 Split Settled",
+          title: `Pollar Payment & ${merchantPct}/${lenderPct} Split Settled`,
           message:
             "Funds transferred to MerchantVault escrow via Pollar and split on-chain via settle_split.",
           grossUsdc: settleRes.payload.settledUsdc ?? amountUsdc,

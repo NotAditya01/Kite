@@ -146,6 +146,28 @@ describe("kite_vault", () => {
     );
   });
 
+  it("0) init_pool rejects InvalidFeeBps (> 2000 bps)", async () => {
+    let failed = false;
+    try {
+      await program.methods
+        .initPool(2001)
+        .accountsStrict({
+          admin: admin.publicKey,
+          lenderPool: lenderPoolPda,
+          usdcMint,
+          poolUsdcAta,
+          tokenProgram: TOKEN_PROGRAM_ID,
+          associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+          systemProgram: SystemProgram.programId,
+        })
+        .rpc();
+    } catch (err: any) {
+      failed = true;
+      expect(err.toString()).to.include("InvalidBps");
+    }
+    assert.isTrue(failed, "init_pool with fee_bps > 2000 must fail");
+  });
+
   it("1) init_pool & fund_pool (10,000 USDC)", async () => {
     const defaultFeeBps = 500; // 5.00%
 
@@ -183,7 +205,7 @@ describe("kite_vault", () => {
     assert.equal(poolTokenAccount.amount.toString(), "10000000000");
   });
 
-  it("2) register_merchant & request_advance (500 USDC limit, 2000 bps -> 500 USDC received, 525 USDC debt)", async () => {
+  it("2) register_merchant (starts with $0 credit_limit), admin update_credit_limit & request_advance (500 USDC limit, 2000 bps -> 500 USDC received, 525 USDC debt)", async () => {
     await program.methods
       .registerMerchant(merchantPollarWallet.publicKey, USDC(500), 2000)
       .accountsStrict({
@@ -197,6 +219,54 @@ describe("kite_vault", () => {
         systemProgram: SystemProgram.programId,
       })
       .signers([merchantAuthority])
+      .rpc();
+
+    // Caller-supplied credit_limit is ignored on-chain; starts at 0 until admin grants credit
+    const freshVault = await program.account.merchantVault.fetch(
+      merchantVaultPda
+    );
+    assert.equal(
+      freshVault.creditLimit.toString(),
+      "0",
+      "register_merchant must initialize credit_limit to 0"
+    );
+
+    // Attempting request_advance before admin grants credit must fail
+    let failedBeforeCredit = false;
+    try {
+      await program.methods
+        .requestAdvance(USDC(100))
+        .accountsStrict({
+          merchantAuthority: merchantAuthority.publicKey,
+          lenderPool: lenderPoolPda,
+          merchantVault: merchantVaultPda,
+          usdcMint,
+          merchantPollarWallet: merchantPollarWallet.publicKey,
+          poolUsdcAta,
+          merchantPollarUsdcAta,
+          tokenProgram: TOKEN_PROGRAM_ID,
+          associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+          systemProgram: SystemProgram.programId,
+        })
+        .signers([merchantAuthority])
+        .rpc();
+    } catch (err: any) {
+      failedBeforeCredit = true;
+      expect(err.toString()).to.include("ExceedsCreditLimit");
+    }
+    assert.isTrue(
+      failedBeforeCredit,
+      "request_advance before admin update_credit_limit must fail"
+    );
+
+    // Admin grants 500 USDC credit limit after underwriting
+    await program.methods
+      .updateCreditLimit(USDC(500))
+      .accountsStrict({
+        admin: admin.publicKey,
+        lenderPool: lenderPoolPda,
+        merchantVault: merchantVaultPda,
+      })
       .rpc();
 
     const txSig = await program.methods
@@ -696,5 +766,343 @@ describe("kite_vault", () => {
       expect(err.toString()).to.include("NoActiveDebt");
     }
     assert.isTrue(failed, "repay_advance with zero debt must fail");
+  });
+
+  it("9) register_merchant rejects InvalidRepaymentBps (< 100 and > 5000)", async () => {
+    const badMerchantLow = Keypair.generate();
+    const badMerchantHigh = Keypair.generate();
+    await Promise.all([
+      airdrop(badMerchantLow.publicKey, 2),
+      airdrop(badMerchantHigh.publicKey, 2),
+    ]);
+
+    const [lowVaultPda] = PublicKey.findProgramAddressSync(
+      [Buffer.from("merchant"), badMerchantLow.publicKey.toBuffer()],
+      program.programId
+    );
+    const lowEscrowAta = getAssociatedTokenAddressSync(
+      usdcMint,
+      lowVaultPda,
+      true
+    );
+
+    let failedLow = false;
+    try {
+      await program.methods
+        .registerMerchant(badMerchantLow.publicKey, USDC(500), 99)
+        .accountsStrict({
+          merchantAuthority: badMerchantLow.publicKey,
+          lenderPool: lenderPoolPda,
+          merchantVault: lowVaultPda,
+          usdcMint,
+          escrowUsdcAta: lowEscrowAta,
+          tokenProgram: TOKEN_PROGRAM_ID,
+          associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+          systemProgram: SystemProgram.programId,
+        })
+        .signers([badMerchantLow])
+        .rpc();
+    } catch (err: any) {
+      failedLow = true;
+      expect(err.toString()).to.include("InvalidBps");
+    }
+    assert.isTrue(failedLow, "repayment_bps < 100 must fail");
+
+    const [highVaultPda] = PublicKey.findProgramAddressSync(
+      [Buffer.from("merchant"), badMerchantHigh.publicKey.toBuffer()],
+      program.programId
+    );
+    const highEscrowAta = getAssociatedTokenAddressSync(
+      usdcMint,
+      highVaultPda,
+      true
+    );
+
+    let failedHigh = false;
+    try {
+      await program.methods
+        .registerMerchant(badMerchantHigh.publicKey, USDC(500), 5001)
+        .accountsStrict({
+          merchantAuthority: badMerchantHigh.publicKey,
+          lenderPool: lenderPoolPda,
+          merchantVault: highVaultPda,
+          usdcMint,
+          escrowUsdcAta: highEscrowAta,
+          tokenProgram: TOKEN_PROGRAM_ID,
+          associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+          systemProgram: SystemProgram.programId,
+        })
+        .signers([badMerchantHigh])
+        .rpc();
+    } catch (err: any) {
+      failedHigh = true;
+      expect(err.toString()).to.include("InvalidBps");
+    }
+    assert.isTrue(failedHigh, "repayment_bps > 5000 must fail");
+  });
+
+  it("10) request_advance rejects InsufficientPoolLiquidity", async () => {
+    const poolBal = (await getAccount(connection, poolUsdcAta)).amount;
+    const hugeLimit = new BN((poolBal + 1_000_000_000n).toString());
+
+    await program.methods
+      .updateCreditLimit(hugeLimit)
+      .accountsStrict({
+        admin: admin.publicKey,
+        lenderPool: lenderPoolPda,
+        merchantVault: merchantVaultPda,
+      })
+      .rpc();
+
+    let failed = false;
+    try {
+      await program.methods
+        .requestAdvance(hugeLimit)
+        .accountsStrict({
+          merchantAuthority: merchantAuthority.publicKey,
+          lenderPool: lenderPoolPda,
+          merchantVault: merchantVaultPda,
+          usdcMint,
+          merchantPollarWallet: merchantPollarWallet.publicKey,
+          poolUsdcAta,
+          merchantPollarUsdcAta,
+          tokenProgram: TOKEN_PROGRAM_ID,
+          associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+          systemProgram: SystemProgram.programId,
+        })
+        .signers([merchantAuthority])
+        .rpc();
+    } catch (err: any) {
+      failed = true;
+      expect(err.toString()).to.include("InsufficientPoolLiquidity");
+    }
+    assert.isTrue(
+      failed,
+      "request_advance exceeding pool liquidity must fail"
+    );
+
+    // Restore reasonable credit limit
+    await program.methods
+      .updateCreditLimit(USDC(1_000))
+      .accountsStrict({
+        admin: admin.publicKey,
+        lenderPool: lenderPoolPda,
+        merchantVault: merchantVaultPda,
+      })
+      .rpc();
+  });
+
+  it("11) settle_split payoff cap + post-payoff 100% pass-through", async () => {
+    // Draw a 20 USDC advance -> 21 USDC remaining_debt (5% flat fee)
+    await program.methods
+      .requestAdvance(USDC(20))
+      .accountsStrict({
+        merchantAuthority: merchantAuthority.publicKey,
+        lenderPool: lenderPoolPda,
+        merchantVault: merchantVaultPda,
+        usdcMint,
+        merchantPollarWallet: merchantPollarWallet.publicKey,
+        poolUsdcAta,
+        merchantPollarUsdcAta,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
+      })
+      .signers([merchantAuthority])
+      .rpc();
+
+    const vaultBefore = await program.account.merchantVault.fetch(
+      merchantVaultPda
+    );
+    assert.equal(vaultBefore.remainingDebt.toString(), "21000000");
+
+    // Transfer 150 USDC into escrow: raw 20% = 30 USDC, must be capped at 21 USDC debt -> 21 pool, 129 merchant
+    await transfer(
+      connection,
+      customer,
+      customerUsdcAta,
+      escrowUsdcAta,
+      customer,
+      BigInt(USDC(150).toString())
+    );
+
+    const poolBeforeCap = (await getAccount(connection, poolUsdcAta)).amount;
+    const merchantBeforeCap = (
+      await getAccount(connection, merchantPollarUsdcAta)
+    ).amount;
+
+    const txCap = await program.methods
+      .settleSplit()
+      .accountsStrict({
+        cranker: cranker.publicKey,
+        lenderPool: lenderPoolPda,
+        merchantVault: merchantVaultPda,
+        escrowUsdcAta,
+        poolUsdcAta,
+        merchantPollarUsdcAta,
+        tokenProgram: TOKEN_PROGRAM_ID,
+      })
+      .signers([cranker])
+      .rpc();
+
+    const eventsCap = await parseEvents(txCap);
+    const paidCap = eventsCap.find((e) => e.name === "checkoutPaid");
+    const clearedCap = eventsCap.find((e) => e.name === "debtCleared");
+    assert.isDefined(paidCap, "CheckoutPaid should be emitted on settle_split");
+    assert.isDefined(clearedCap, "DebtCleared should be emitted on payoff cap");
+    assert.equal(paidCap.data.lenderShare.toString(), "21000000");
+    assert.equal(paidCap.data.merchantShare.toString(), "129000000");
+    assert.equal(paidCap.data.remainingDebt.toString(), "0");
+
+    const poolAfterCap = (await getAccount(connection, poolUsdcAta)).amount;
+    const merchantAfterCap = (
+      await getAccount(connection, merchantPollarUsdcAta)
+    ).amount;
+    assert.equal((poolAfterCap - poolBeforeCap).toString(), "21000000");
+    assert.equal((merchantAfterCap - merchantBeforeCap).toString(), "129000000");
+
+    // Post-payoff 100% pass-through via settle_split: 50 USDC -> 0 pool, +50 merchant
+    await transfer(
+      connection,
+      customer,
+      customerUsdcAta,
+      escrowUsdcAta,
+      customer,
+      BigInt(USDC(50).toString())
+    );
+
+    const poolBeforePass = (await getAccount(connection, poolUsdcAta)).amount;
+    const merchantBeforePass = (
+      await getAccount(connection, merchantPollarUsdcAta)
+    ).amount;
+
+    const txPass = await program.methods
+      .settleSplit()
+      .accountsStrict({
+        cranker: cranker.publicKey,
+        lenderPool: lenderPoolPda,
+        merchantVault: merchantVaultPda,
+        escrowUsdcAta,
+        poolUsdcAta,
+        merchantPollarUsdcAta,
+        tokenProgram: TOKEN_PROGRAM_ID,
+      })
+      .signers([cranker])
+      .rpc();
+
+    const eventsPass = await parseEvents(txPass);
+    const paidPass = eventsPass.find((e) => e.name === "checkoutPaid");
+    assert.isDefined(paidPass);
+    assert.equal(paidPass.data.lenderShare.toString(), "0");
+    assert.equal(paidPass.data.merchantShare.toString(), "50000000");
+    assert.isUndefined(eventsPass.find((e) => e.name === "debtCleared"));
+
+    const poolAfterPass = (await getAccount(connection, poolUsdcAta)).amount;
+    const merchantAfterPass = (
+      await getAccount(connection, merchantPollarUsdcAta)
+    ).amount;
+    assert.equal((poolAfterPass - poolBeforePass).toString(), "0");
+    assert.equal((merchantAfterPass - merchantBeforePass).toString(), "50000000");
+  });
+
+  it("12) withdraw_pool (admin succeeds, emits PoolWithdrawn, rejects non-admin, over-balance & zero)", async () => {
+    const poolBefore = (await getAccount(connection, poolUsdcAta)).amount;
+    const adminBefore = (await getAccount(connection, adminUsdcAta)).amount;
+
+    // 12a. Admin withdraws 500 USDC
+    const txWithdraw = await program.methods
+      .withdrawPool(USDC(500))
+      .accountsStrict({
+        admin: admin.publicKey,
+        lenderPool: lenderPoolPda,
+        poolUsdcAta,
+        adminUsdcAta,
+        tokenProgram: TOKEN_PROGRAM_ID,
+      })
+      .rpc();
+
+    const eventsWithdraw = await parseEvents(txWithdraw);
+    const withdrawnEvent = eventsWithdraw.find(
+      (e) => e.name === "poolWithdrawn"
+    );
+    assert.isDefined(withdrawnEvent, "PoolWithdrawn event should be emitted");
+    assert.equal(
+      withdrawnEvent.data.admin.toBase58(),
+      admin.publicKey.toBase58()
+    );
+    assert.equal(withdrawnEvent.data.amount.toString(), "500000000");
+
+    const poolAfter = (await getAccount(connection, poolUsdcAta)).amount;
+    const adminAfter = (await getAccount(connection, adminUsdcAta)).amount;
+    assert.equal((poolBefore - poolAfter).toString(), "500000000");
+    assert.equal((adminAfter - adminBefore).toString(), "500000000");
+
+    // 12b. Reject zero amount
+    let failedZero = false;
+    try {
+      await program.methods
+        .withdrawPool(new BN(0))
+        .accountsStrict({
+          admin: admin.publicKey,
+          lenderPool: lenderPoolPda,
+          poolUsdcAta,
+          adminUsdcAta,
+          tokenProgram: TOKEN_PROGRAM_ID,
+        })
+        .rpc();
+    } catch (err: any) {
+      failedZero = true;
+      expect(err.toString()).to.include("InvalidAmount");
+    }
+    assert.isTrue(failedZero, "withdraw_pool with 0 amount must fail");
+
+    // 12c. Reject non-admin withdrawal
+    const attackerAta = (
+      await getOrCreateAssociatedTokenAccount(
+        connection,
+        admin,
+        usdcMint,
+        attacker.publicKey
+      )
+    ).address;
+
+    let failedNonAdmin = false;
+    try {
+      await program.methods
+        .withdrawPool(USDC(10))
+        .accountsStrict({
+          admin: attacker.publicKey,
+          lenderPool: lenderPoolPda,
+          poolUsdcAta,
+          adminUsdcAta: attackerAta,
+          tokenProgram: TOKEN_PROGRAM_ID,
+        })
+        .signers([attacker])
+        .rpc();
+    } catch (err: any) {
+      failedNonAdmin = true;
+      expect(err.toString()).to.include("ConstraintHasOne");
+    }
+    assert.isTrue(failedNonAdmin, "Non-admin withdraw_pool must fail");
+
+    // 12d. Reject over-balance withdrawal
+    const overBalance = new BN((poolAfter + 1_000_000n).toString());
+    let failedOver = false;
+    try {
+      await program.methods
+        .withdrawPool(overBalance)
+        .accountsStrict({
+          admin: admin.publicKey,
+          lenderPool: lenderPoolPda,
+          poolUsdcAta,
+          adminUsdcAta,
+          tokenProgram: TOKEN_PROGRAM_ID,
+        })
+        .rpc();
+    } catch (err: any) {
+      failedOver = true;
+      expect(err.toString()).to.include("InsufficientPoolLiquidity");
+    }
+    assert.isTrue(failedOver, "withdraw_pool over balance must fail");
   });
 });

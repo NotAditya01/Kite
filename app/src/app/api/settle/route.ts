@@ -27,11 +27,13 @@ import {
   getExplorerTxUrl,
   parseProgramError,
 } from "@/lib/format";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const DEFAULT_DEVNET_RPC = "https://api.devnet.solana.com";
+const SETTLE_RATE_LIMIT_MS = 5_000; // 1 request per 5s per IP / merchant pubkey
 
 function parseSecretKeypair(rawSecret: string, envName: string): Keypair {
   const trimmed = rawSecret.trim();
@@ -93,6 +95,24 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "Invalid merchantAuthority Solana public key" },
         { status: 400 }
+      );
+    }
+
+    const clientIp = getClientIp(request);
+    const rateCheck = checkRateLimit(
+      "settle",
+      [`ip:${clientIp}`, `pk:${inputPubkey.toBase58()}`],
+      SETTLE_RATE_LIMIT_MS
+    );
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        {
+          error: `Rate limit exceeded. Please wait ${rateCheck.retryAfterSec}s before triggering settlement again.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rateCheck.retryAfterSec) },
+        }
       );
     }
 
