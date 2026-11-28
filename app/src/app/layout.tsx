@@ -11,8 +11,12 @@ export const metadata: Metadata = {
   description:
     "Draw instant USDC advances from the Kite pool and repay automatically from a small share of every customer sale—no fixed monthly EMI.",
   icons: {
-    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
-    shortcut: "/icon.svg",
+    icon: [
+      { url: "/kite-logo.png", type: "image/png" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    shortcut: "/kite-logo.png",
+    apple: "/kite-logo.png",
   },
   openGraph: {
     title: "Kite: Working capital advances for merchants on Solana",

@@ -254,9 +254,9 @@ export function LandingProductPreview() {
   const isDebtCleared = state.remainingDebt <= 0;
 
   return (
-    <ContainerScrollFrame className="kite-hero-enter-3 mx-auto mt-12 w-full max-w-[1060px] lg:mt-16">
+    <ContainerScrollFrame className="kite-hero-enter-3 mx-auto mt-8 w-full max-w-[1060px] lg:mt-10">
       {/* Crisp white application frame */}
-      <div className="overflow-hidden rounded-[20px] border border-[#D4D4D8] bg-white shadow-[0_30px_70px_-32px_rgba(24,24,27,0.18),0_4px_16px_-4px_rgba(24,24,27,0.06)]">
+      <div className="overflow-hidden rounded-[20px] border border-[#D4D4D8] bg-white shadow-[0_30px_70px_-32px_rgba(24,24,27,0.18),0_4px_16px_-4px_rgba(24,24,27,0.06)] transition-shadow duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-[0_34px_76px_-30px_rgba(24,24,27,0.22),0_6px_20px_-4px_rgba(29,78,216,0.08)]">
         {/* Application Window Chrome + Sliding Tab Switcher */}
         <div className="flex flex-col gap-3 border-b border-[#E4E4E7] bg-[#F5F5F5] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
@@ -340,7 +340,7 @@ export function LandingProductPreview() {
                       type="button"
                       onClick={handleResetSimulation}
                       aria-label="Reset preview simulation"
-                      className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#D4D4D8] bg-[#F5F5F5] text-[#3F3F46] transition hover:border-[#18181B] hover:text-[#18181B]"
+                      className="kite-arch-cta inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#D4D4D8] bg-[#F5F5F5] text-[#3F3F46] hover:border-[#18181B] hover:text-[#18181B]"
                     >
                       <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
                     </button>

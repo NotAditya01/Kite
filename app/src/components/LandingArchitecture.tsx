@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import {
+  Activity,
   ArrowUpRight,
   Check,
   Copy,
+  Flame,
   Landmark,
   ShieldCheck,
   Wallet,
@@ -12,6 +14,44 @@ import {
 import { DEFAULT_KITE_PROGRAM_ID } from "@/lib/kite-program";
 import { getExplorerAccountUrl } from "@/lib/format";
 import { LandingReveal } from "@/components/LandingReveal";
+
+const TOPOLOGY_SPOKES = [
+  {
+    id: "firecrawl",
+    side: "left" as const,
+    icon: Flame,
+    badge: "Underwriting",
+    title: "Firecrawl v1",
+    detail: "0–100 SaaS Pricing Score",
+  },
+  {
+    id: "revenue-apis",
+    side: "left" as const,
+    icon: Activity,
+    badge: "Verification",
+    title: "3-Gate Revenue APIs",
+    detail: "Stripe · Dodo · Lemon · Polar",
+  },
+  {
+    id: "lender-pool",
+    side: "right" as const,
+    icon: Landmark,
+    badge: "Liquidity",
+    title: "LenderPool PDA",
+    detail: '["lender_pool"] · 5% Flat Fee',
+  },
+  {
+    id: "pollar-sdk",
+    side: "right" as const,
+    icon: Wallet,
+    badge: "Settlement",
+    title: "Pollar SDK & Ramp",
+    detail: "Embedded Wallet · SPEI / ACH / PIX",
+  },
+] as const;
+
+const LEFT_SPOKES = TOPOLOGY_SPOKES.filter((s) => s.side === "left");
+const RIGHT_SPOKES = TOPOLOGY_SPOKES.filter((s) => s.side === "right");
 
 const ARCHITECTURE_PILLARS = [
   {
@@ -97,9 +137,243 @@ export function LandingArchitecture() {
           </div>
         </LandingReveal>
 
+        {/* Hub-and-Spoke Protocol Topology Card */}
+        <LandingReveal delayMs={60}>
+          <div className="mt-12 overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white p-6 sm:p-8 lg:p-10">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E4E7] pb-5">
+              <div>
+                <div className="text-[13px] font-medium text-[#1D4ED8]">
+                  Hub-and-Spoke Protocol Topology
+                </div>
+                <p className="mt-0.5 text-[14px] text-[#52525B]">
+                  Four deterministic protocol rails converging into one isolated
+                  merchant vault PDA.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E4E7] bg-[#F5F5F5] px-3 py-1 font-mono text-[11.5px] font-medium text-[#52525B] tabular-nums">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#1D4ED8]" />
+                <span>4 Spokes · 1 Core PDA</span>
+              </span>
+            </div>
+
+            {/* Desktop (md+) Hub-and-Spoke Diagram with SVG connector lines */}
+            <div className="relative mt-8 hidden items-center md:grid md:grid-cols-[minmax(0,1fr)_minmax(240px,296px)_minmax(0,1fr)] md:gap-x-10 lg:gap-x-16">
+              {/* Crisp curved SVG connector lines between spokes and center hub */}
+              <svg
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 h-full w-full"
+                viewBox="0 0 1000 280"
+                preserveAspectRatio="none"
+                fill="none"
+              >
+                {/* Top-left spoke -> Center Hub */}
+                <path
+                  d="M 280 68 C 355 68, 355 124, 430 124"
+                  stroke="#D4D4D8"
+                  strokeWidth="1.5"
+                  vectorEffect="non-scaling-stroke"
+                />
+                <path
+                  d="M 280 68 C 355 68, 355 124, 430 124"
+                  stroke="#1D4ED8"
+                  strokeOpacity="0.45"
+                  strokeWidth="1.5"
+                  strokeDasharray="4 6"
+                  vectorEffect="non-scaling-stroke"
+                />
+
+                {/* Bottom-left spoke -> Center Hub */}
+                <path
+                  d="M 280 212 C 355 212, 355 156, 430 156"
+                  stroke="#D4D4D8"
+                  strokeWidth="1.5"
+                  vectorEffect="non-scaling-stroke"
+                />
+                <path
+                  d="M 280 212 C 355 212, 355 156, 430 156"
+                  stroke="#1D4ED8"
+                  strokeOpacity="0.45"
+                  strokeWidth="1.5"
+                  strokeDasharray="4 6"
+                  vectorEffect="non-scaling-stroke"
+                />
+
+                {/* Top-right spoke -> Center Hub */}
+                <path
+                  d="M 720 68 C 645 68, 645 124, 570 124"
+                  stroke="#D4D4D8"
+                  strokeWidth="1.5"
+                  vectorEffect="non-scaling-stroke"
+                />
+                <path
+                  d="M 720 68 C 645 68, 645 124, 570 124"
+                  stroke="#1D4ED8"
+                  strokeOpacity="0.45"
+                  strokeWidth="1.5"
+                  strokeDasharray="4 6"
+                  vectorEffect="non-scaling-stroke"
+                />
+
+                {/* Bottom-right spoke -> Center Hub */}
+                <path
+                  d="M 720 212 C 645 212, 645 156, 570 156"
+                  stroke="#D4D4D8"
+                  strokeWidth="1.5"
+                  vectorEffect="non-scaling-stroke"
+                />
+                <path
+                  d="M 720 212 C 645 212, 645 156, 570 156"
+                  stroke="#1D4ED8"
+                  strokeOpacity="0.45"
+                  strokeWidth="1.5"
+                  strokeDasharray="4 6"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+
+              {/* Left Spokes Column */}
+              <div className="relative z-10 flex flex-col gap-5">
+                {LEFT_SPOKES.map((spoke) => {
+                  const SpokeIcon = spoke.icon;
+                  return (
+                    <div
+                      key={spoke.id}
+                      className="kite-card-lift relative rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-4 lg:p-5"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-1/2 -right-1.5 h-3 w-3 -translate-y-1/2 rounded-full border-2 border-[#1D4ED8] bg-white"
+                      />
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-[#1D4ED8]">
+                          <SpokeIcon className="h-4 w-4" strokeWidth={1.75} />
+                        </span>
+                        <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#52525B] ring-1 ring-[#E4E4E7]">
+                          {spoke.badge}
+                        </span>
+                      </div>
+                      <h3 className="mt-3 text-[15px] font-semibold tracking-[-0.01em] text-[#18181B]">
+                        {spoke.title}
+                      </h3>
+                      <p className="mt-1 font-mono text-[12px] text-[#52525B] tabular-nums">
+                        {spoke.detail}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Center Hub: MerchantVault PDA */}
+              <div className="relative z-10 flex flex-col items-center justify-center py-4">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute h-[240px] w-[240px] rounded-full border border-[#1D4ED8]/12"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute h-[284px] w-[284px] rounded-full border border-dashed border-[#1D4ED8]/10"
+                />
+
+                <div className="relative w-full rounded-2xl border border-[#1D4ED8] bg-gradient-to-b from-[#1D4ED8] to-[#1E40AF] p-6 text-center text-white shadow-[0_22px_44px_-22px_rgba(29,78,216,0.58)]">
+                  <div className="mx-auto inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white">
+                    <ShieldCheck className="h-5 w-5" strokeWidth={1.75} />
+                  </div>
+                  <div className="mt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-blue-200">
+                    Core Vault Hub
+                  </div>
+                  <h3 className="font-editorial mt-1 text-[23px] leading-[1.15] text-white">
+                    MerchantVault PDA
+                  </h3>
+                  <div className="mt-2.5 font-mono text-[11.5px] text-blue-100/95 tabular-nums">
+                    [&quot;merchant&quot;, authority]
+                  </div>
+                  <div className="mt-3 inline-flex items-center justify-center rounded-full border border-white/25 bg-white/12 px-3 py-1 text-[11.5px] font-medium text-white">
+                    80/20 Split · Exact Payoff Cap
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Spokes Column */}
+              <div className="relative z-10 flex flex-col gap-5">
+                {RIGHT_SPOKES.map((spoke) => {
+                  const SpokeIcon = spoke.icon;
+                  return (
+                    <div
+                      key={spoke.id}
+                      className="kite-card-lift relative rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-4 lg:p-5"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-1/2 -left-1.5 h-3 w-3 -translate-y-1/2 rounded-full border-2 border-[#1D4ED8] bg-white"
+                      />
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-[#1D4ED8]">
+                          <SpokeIcon className="h-4 w-4" strokeWidth={1.75} />
+                        </span>
+                        <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#52525B] ring-1 ring-[#E4E4E7]">
+                          {spoke.badge}
+                        </span>
+                      </div>
+                      <h3 className="mt-3 text-[15px] font-semibold tracking-[-0.01em] text-[#18181B]">
+                        {spoke.title}
+                      </h3>
+                      <p className="mt-1 font-mono text-[12px] text-[#52525B] tabular-nums">
+                        {spoke.detail}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Mobile (< md) Hub + Clean 2x2 Grid */}
+            <div className="mt-6 md:hidden">
+              <div className="rounded-2xl border border-[#1D4ED8] bg-gradient-to-b from-[#1D4ED8] to-[#1E40AF] p-5 text-center text-white shadow-[0_18px_36px_-20px_rgba(29,78,216,0.5)]">
+                <div className="mx-auto inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white">
+                  <ShieldCheck className="h-4 w-4" strokeWidth={1.75} />
+                </div>
+                <h3 className="font-editorial mt-2 text-[21px] leading-[1.15] text-white">
+                  MerchantVault PDA
+                </h3>
+                <p className="mt-1.5 font-mono text-[11.5px] text-blue-100/95 tabular-nums">
+                  [&quot;merchant&quot;, authority] · 80/20 Split · Exact Payoff
+                  Cap
+                </p>
+              </div>
+
+              <div
+                aria-hidden="true"
+                className="mx-auto h-5 w-px bg-[#D4D4D8]"
+              />
+
+              <div className="grid grid-cols-2 gap-3">
+                {TOPOLOGY_SPOKES.map((spoke) => {
+                  const SpokeIcon = spoke.icon;
+                  return (
+                    <div
+                      key={spoke.id}
+                      className="kite-card-lift rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-3.5"
+                    >
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-[#1D4ED8]">
+                        <SpokeIcon className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      </span>
+                      <h4 className="mt-2.5 text-[13.5px] font-semibold leading-snug text-[#18181B]">
+                        {spoke.title}
+                      </h4>
+                      <p className="mt-1 font-mono text-[11px] leading-relaxed text-[#52525B] tabular-nums">
+                        {spoke.detail}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </LandingReveal>
+
         {/* Crisp white 3-column architectural pillar strip */}
-        <LandingReveal delayMs={80}>
-          <div className="mt-12 grid grid-cols-1 divide-y divide-[#E4E4E7] overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white md:grid-cols-3 md:divide-x md:divide-y-0">
+        <LandingReveal delayMs={110}>
+          <div className="mt-8 grid grid-cols-1 divide-y divide-[#E4E4E7] overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white md:grid-cols-3 md:divide-x md:divide-y-0">
             {ARCHITECTURE_PILLARS.map((pillar) => {
               const PillarIcon = pillar.icon;
               return (

@@ -11,7 +11,6 @@ import {
   Cancel01Icon,
   Copy01Icon,
   DashboardSquare01Icon,
-  Home01Icon,
   Login01Icon,
   Logout01Icon,
   Menu01Icon,
@@ -179,14 +178,6 @@ export function DashboardShell({
                 </button>
               </div>
             </div>
-
-            <Link
-              href="/"
-              className="mt-3 flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium text-[#52525B] transition hover:bg-[#F5F5F5] hover:text-[#18181B]"
-            >
-              <HugeiconsIcon icon={Home01Icon} size={15} strokeWidth={1.8} />
-              <span>Back to Landing Page</span>
-            </Link>
           </div>
         </aside>
 
@@ -386,14 +377,6 @@ export function DashboardShell({
                     </Link>
                   );
                 })}
-                <Link
-                  href="/"
-                  onClick={() => setMobileNavOpen(false)}
-                  className="flex items-center gap-2.5 rounded-lg border border-transparent px-3 py-2.5 text-[14px] font-medium text-[#52525B] hover:bg-[#F5F5F5] hover:text-[#18181B]"
-                >
-                  <HugeiconsIcon icon={Home01Icon} size={16} strokeWidth={1.8} />
-                  <span>Back to Landing Page</span>
-                </Link>
               </nav>
             </div>
           )}

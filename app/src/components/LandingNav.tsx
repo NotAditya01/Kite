@@ -17,23 +17,26 @@ export function LandingNav() {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const updateScroll = () => {
-      setScrolled(window.scrollY > 24);
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 8);
     };
-    updateScroll();
-    window.addEventListener("scroll", updateScroll, { passive: true });
-    return () => window.removeEventListener("scroll", updateScroll);
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  const isSolid = scrolled || menuOpen;
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-40 h-[72px] border-b transition-[background-color,border-color,backdrop-filter] duration-200 ease-out ${
-        scrolled || menuOpen
-          ? "border-[#E4E4E7] bg-[#F5F5F5]/90 backdrop-blur-md"
-          : "border-transparent bg-transparent"
+      className={`fixed inset-x-0 top-0 z-40 h-[72px] border-b transition-[background-color,border-color,backdrop-filter] duration-200 ${
+        isSolid
+          ? "border-[#E4E4E7] bg-[#F5F5F5]/92 backdrop-blur-md"
+          : "border-[#E4E4E7]/85 bg-transparent"
       }`}
     >
-      <div className="kite-wrap flex h-full items-center justify-between gap-6">
+      <div className="kite-wrap flex h-full items-center justify-between gap-6 px-4 sm:px-6">
         <a className="kite-skip-link" href="#top">
           Skip to content
         </a>
@@ -64,10 +67,10 @@ export function LandingNav() {
         <div className="flex items-center gap-3">
           <Link
             href="/dashboard"
-            className="kite-cobalt-cta landing-sm inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[#1D4ED8] px-5 font-medium text-white"
+            className="landing-sm inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-[#D4D4D8] bg-white/95 px-4 font-medium text-[#18181B] shadow-[0_1px_2px_rgba(24,24,27,0.04)] transition-[border-color,background-color,color,box-shadow] duration-150 hover:border-[#18181B] hover:bg-white"
           >
             <span>Launch App</span>
-            <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
           </Link>
 
           <button
@@ -77,7 +80,7 @@ export function LandingNav() {
             }
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((prev) => !prev)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E4E4E7] bg-white text-[#18181B] transition-[border-color,background-color] duration-150 hover:border-[#D4D4D8] md:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#D4D4D8] bg-white/95 text-[#18181B] shadow-[0_1px_2px_rgba(24,24,27,0.04)] transition-[border-color,background-color,color] duration-150 hover:border-[#18181B] hover:bg-white md:hidden"
           >
             {menuOpen ? (
               <X className="h-[18px] w-[18px]" strokeWidth={1.75} />
@@ -90,7 +93,7 @@ export function LandingNav() {
 
       {menuOpen && (
         <div className="fixed inset-x-0 top-[72px] bottom-0 z-50 border-t border-[#E4E4E7] bg-[#F5F5F5] md:hidden">
-          <div className="kite-wrap flex h-full flex-col justify-between py-6">
+          <div className="kite-wrap flex h-full flex-col justify-between px-4 py-6 sm:px-6">
             <nav
               aria-label="Mobile navigation"
               className="divide-y divide-[#E4E4E7]"
@@ -114,7 +117,7 @@ export function LandingNav() {
             <Link
               href="/dashboard"
               onClick={() => setMenuOpen(false)}
-              className="kite-cobalt-cta landing-body inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1D4ED8] px-6 font-medium text-white"
+              className="landing-body inline-flex h-11 w-full items-center justify-center gap-2 rounded-md border border-[#D4D4D8] bg-white/95 px-5 font-medium text-[#18181B] shadow-[0_1px_2px_rgba(24,24,27,0.04)] transition-[border-color,background-color,color,box-shadow] duration-150 hover:border-[#18181B] hover:bg-white"
             >
               <span>Launch App</span>
               <ArrowRight className="h-4 w-4" strokeWidth={1.75} />

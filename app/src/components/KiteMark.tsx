@@ -2,7 +2,7 @@ export interface KiteMarkProps {
   size?: number;
   showWordmark?: boolean;
   subtitle?: string;
-  tone?: "light" | "cobalt";
+  tone?: "light" | "cobalt" | "inverse";
 }
 
 export function KiteMark({
@@ -12,52 +12,42 @@ export function KiteMark({
   tone = "light",
 }: KiteMarkProps) {
   const isCobalt = tone === "cobalt";
+  const isInverse = tone === "inverse";
+
+  const badgeClass = isInverse
+    ? "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[7px] border border-white/90 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.18)] transition-colors duration-200"
+    : "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[7px] border border-[#E4E4E7] bg-white shadow-[0_1px_2px_rgba(24,24,27,0.06)] transition-colors duration-200";
+
+  const wordmarkClass = isInverse
+    ? "font-editorial text-[22px] tracking-[-0.025em] text-white transition-colors duration-200"
+    : isCobalt
+      ? "font-editorial text-[22px] tracking-[-0.025em] text-[#18181B] transition-colors duration-200"
+      : "font-editorial text-[21px] tracking-[-0.02em] text-[#18181B] transition-colors duration-200";
 
   return (
     <span className="inline-flex items-center gap-2.5">
       <span
-        className={
-          isCobalt
-            ? "inline-flex shrink-0 items-center justify-center rounded-lg border border-[#1D4ED8] bg-[#1D4ED8] text-white shadow-[0_1px_2px_rgba(29,78,216,0.22)]"
-            : "inline-flex shrink-0 items-center justify-center rounded-md border border-[#18181B] bg-[#18181B] text-[#F5F5F5]"
-        }
+        className={badgeClass}
         style={{ width: size + 8, height: size + 8 }}
         aria-hidden="true"
       >
-        <svg
-          width={size - 5}
-          height={size - 5}
-          viewBox="0 0 24 24"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M12 2.5L20.5 10.5L12 21.5L3.5 10.5L12 2.5Z"
-            stroke="currentColor"
-            strokeWidth="1.9"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M12 2.5V21.5M3.5 10.5H20.5"
-            stroke="currentColor"
-            strokeWidth="1.4"
-            strokeOpacity="0.72"
-          />
-        </svg>
+        <img
+          src="/kite-logo.png"
+          alt=""
+          className="h-full w-full object-contain p-0.5"
+        />
       </span>
       {showWordmark && (
         <span className="flex flex-col leading-none">
-          <span
-            className={
-              isCobalt
-                ? "font-editorial text-[22px] tracking-[-0.025em] text-[#18181B]"
-                : "font-editorial text-[21px] tracking-[-0.02em] text-[#18181B]"
-            }
-          >
-            Kite
-          </span>
+          <span className={wordmarkClass}>Kite</span>
           {subtitle && (
-            <span className="mt-0.5 text-[12px] font-medium text-[#52525B]">
+            <span
+              className={
+                isInverse
+                  ? "mt-0.5 text-[12px] font-medium text-blue-100/90"
+                  : "mt-0.5 text-[12px] font-medium text-[#52525B]"
+              }
+            >
               {subtitle}
             </span>
           )}
