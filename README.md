@@ -22,6 +22,11 @@ Early-stage SaaS founders and digital merchants face a working-capital trap: tra
 2. **Draw Instant USDC Working Capital:** Registered merchants draw up to their verified `credit_limit` from the protocol `LenderPool` in a single transaction (`request_advance`) with a **5.0% flat protocol fee** (`default_fee_bps = 500`) and **zero fixed monthly payment schedule**.
 3. **Auto-Repay From Every Customer Checkout:** Customers pay at `/pay/[merchant]` via either a Solana wallet (**Path A:** direct atomic `pay_checkout`) or a Pollar Email/Google embedded wallet (**Path B:** transfer to `escrow_usdc_ata` + permissionless `settle_split` crank). Every payment splits atomically between `pool_usdc_ata` and `merchant_pollar_usdc_ata` according to `repayment_bps` (1%–50%), capped strictly at `remaining_debt` so a merchant never overpays. Once `remaining_debt` reaches `0`, 100% of every future sale routes directly to the merchant.
 
+**Live Devnet Proof & Judge Path**
+- **Pollar Path B `settle_split` tx:** [Solana Explorer (Devnet)](https://explorer.solana.com/tx/VENP59eZQiMXy9asptCkixNsTnSKQtYPjoEsSxUhtYjNJxQQtAU9EJajAEFci6zHjqCgHvuE6adbh4FRzmGSYqr?cluster=devnet)
+- **Direct Checkout (Judge Test URL):** [https://kite-three-omega.vercel.app/pay/43nYYWTSPhT6MyMv86fMrfLz89VUC1ctq2xM2hHPNK5q](https://kite-three-omega.vercel.app/pay/43nYYWTSPhT6MyMv86fMrfLz89VUC1ctq2xM2hHPNK5q)
+- **Portable Credit Record:** [https://kite-three-omega.vercel.app/credit/43nYYWTSPhT6MyMv86fMrfLz89VUC1ctq2xM2hHPNK5q](https://kite-three-omega.vercel.app/credit/43nYYWTSPhT6MyMv86fMrfLz89VUC1ctq2xM2hHPNK5q)
+
 ---
 
 ## System Architecture
