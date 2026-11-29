@@ -154,7 +154,7 @@ Kite uses **Firecrawl** (`https://api.firecrawl.dev/v1/scrape`) as Step 0 of an 
   - **Gate 1 — Domain Ownership (`POST /api/verify/domain`):** Verifies a deterministic `kite-verify=<12-hex>` challenge via **DNS TXT record**, **`https://<domain>/.well-known/kite.txt`**, or **`<meta name="kite-verify" content="..." />`** (plus Devnet sandbox mode).
   - **Gate 2 — Read-Only Revenue Proof (`POST /api/verify/revenue`):** Zero-persistence 30-day USD revenue verification supporting **Dodo Payments**, **Stripe**, **Lemon Squeezy**, **Polar**, and **Sandbox**; discards API keys immediately in memory and computes `starterCapUsdc = min(10_000, max(1_000, floor((30d_rev * 0.5) / 500) * 500))`.
   - **Gate 3 — Solo-Founder KYC (`POST /api/verify/kyc`):** Validates solo-founder identity fields (full name, country, government ID last 4) with Pollar `/v3/tokens/verify` support or Devnet solo-KYC fallback.
-- **On-Chain Credit Update:** Once all 3 gate tokens pass verification, Gate 1's verified domain matches the hostname of the scanned URL, and `merchantAuthority` provides a fresh (<5 min) Ed25519 `walletSignature` over `kite-underwrite:<merchantAuthority>:<signatureTimestamp>`, `POST /api/underwrite` computes `finalLimitUsdc = min(suggestedLimitUsdc, starterCapUsdc)` and submits an admin-signed `update_credit_limit` transaction to Solana Devnet.
+- **On-Chain Credit Update:** Once all 3 gate tokens pass verification, Gate 1's verified domain matches the hostname of the scanned URL, and `merchantAuthority` provides a fresh (<5 min, ≤30s future skew) Ed25519 `walletSignature` over `kite-underwrite:<merchantAuthority>:<host>:<signatureTimestamp>`, `POST /api/underwrite` computes `finalLimitUsdc = min(suggestedLimitUsdc, starterCapUsdc)` and submits an admin-signed `update_credit_limit` transaction to Solana Devnet.
 
 ### Security Model & Checkout-Bypass Mitigation
 
@@ -225,7 +225,7 @@ npm run typecheck
 npm run build
 ```
 
-`npm test` runs 10/10 unit tests (`src/lib/__tests__/kite.test.ts` covering `computeRevenueSplit`, SSRF guards, `scoreStartupSite`, and HMAC gate tokens).
+`npm test` runs 16/16 unit tests (`src/lib/__tests__/kite.test.ts` covering `computeRevenueSplit`, SSRF guards, `scoreStartupSite`, HMAC gate tokens, `verifyWalletUnderwriteSignature`, `domainHostMatches`, and `checkRateLimit`).
 
 ### Environment Variables (`app/.env.example`)
 
@@ -273,7 +273,7 @@ Copy `app/.env.example` to `app/.env.local` and supply your own Devnet values (n
 
 ## Hackathon Build Log & Current Scope
 
-- **Built during Dev3pack Global Hackathon (Nov 27–29, 2026):** `kite_vault` Anchor 0.30.1 program (9 instructions, 13/13 passing Anchor tests + 10/10 app unit tests (23/23 total)), Next.js 15 Founder Dashboard, `/pay/[merchant]` dual-rail checkout, `/credit/[merchant]` Portable Credit Record, Pollar SDK v0.12 integration, and Firecrawl + 3-Gate Auto-Underwriting (`update_credit_limit`).
+- **Built during Dev3pack Global Hackathon (Nov 27–29, 2026):** `kite_vault` Anchor 0.30.1 program (9 instructions, 13/13 passing Anchor tests + 16/16 app unit tests (29/29 total)), Next.js 15 Founder Dashboard, `/pay/[merchant]` dual-rail checkout, `/credit/[merchant]` Portable Credit Record, Pollar SDK v0.12 integration, and Firecrawl + 3-Gate Auto-Underwriting (`update_credit_limit`).
 - **Devnet Scope & Honest Limits:**
   - All on-chain flows run on **Solana Devnet** with test `kUSDC` (6 decimals) mintable via `/api/faucet`.
   - **Pollar Ramp (`SPEI · ACH · PIX`)** is a Devnet preview UI; live fiat settlement requires mainnet Pollar Ramp credentials.

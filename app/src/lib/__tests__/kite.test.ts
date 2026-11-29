@@ -1,11 +1,17 @@
+import crypto from "node:crypto";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import bs58 from "bs58";
+import { PublicKey } from "@solana/web3.js";
 import { computeRevenueSplit } from "@/lib/kite-program";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { scoreStartupSite, validateUnderwriteUrl } from "@/lib/underwrite";
 import {
+  domainHostMatches,
   isPrivateIpAddress,
   signGateToken,
   verifyGateToken,
+  verifyWalletUnderwriteSignature,
 } from "@/lib/verification";
 
 describe("computeRevenueSplit", () => {
@@ -198,5 +204,198 @@ describe("HMAC gate tokens (signGateToken / verifyGateToken)", () => {
     if (!expiredRes.ok) {
       assert.equal(expiredRes.expired, true);
     }
+  });
+});
+
+function createEd25519TestSigner(): {
+  pubkey: PublicKey;
+  sign: (message: string) => Buffer;
+} {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync("ed25519");
+  const spkiDer = publicKey.export({ format: "der", type: "spki" });
+  const rawPubBytes = spkiDer.subarray(spkiDer.length - 32);
+  const pubkey = new PublicKey(rawPubBytes);
+  return {
+    pubkey,
+    sign: (message: string) =>
+      crypto.sign(null, Buffer.from(message, "utf8"), privateKey),
+  };
+}
+
+describe("verifyWalletUnderwriteSignature", () => {
+  it("accepts valid Ed25519 base58 and base64 signatures bound to pubkey, host, and timestamp", () => {
+    const signer = createEd25519TestSigner();
+    const host = "linear.app";
+    const nowMs = 1_750_000_000_000;
+    const ts = nowMs - 1_000;
+    const msg = `kite-underwrite:${signer.pubkey.toBase58()}:${host}:${ts}`;
+    const sigBuf = signer.sign(msg);
+
+    const base58Res = verifyWalletUnderwriteSignature(
+      signer.pubkey,
+      "LINEAR.APP",
+      bs58.encode(sigBuf),
+      ts,
+      nowMs
+    );
+    assert.equal(base58Res.ok, true);
+
+    const base64Res = verifyWalletUnderwriteSignature(
+      signer.pubkey,
+      host,
+      sigBuf.toString("base64"),
+      String(ts),
+      nowMs
+    );
+    assert.equal(base64Res.ok, true);
+
+    // Slight future clock skew within 30s tolerance is allowed
+    const slightFutureTs = nowMs + 15_000;
+    const slightFutureMsg = `kite-underwrite:${signer.pubkey.toBase58()}:${host}:${slightFutureTs}`;
+    const slightFutureRes = verifyWalletUnderwriteSignature(
+      signer.pubkey,
+      host,
+      bs58.encode(signer.sign(slightFutureMsg)),
+      slightFutureTs,
+      nowMs
+    );
+    assert.equal(slightFutureRes.ok, true);
+  });
+
+  it("rejects tampered signatures, wrong merchant pubkey, and wrong target host", () => {
+    const signer = createEd25519TestSigner();
+    const otherSigner = createEd25519TestSigner();
+    const nowMs = 1_750_000_000_000;
+    const ts = nowMs - 5_000;
+    const host = "linear.app";
+    const msg = `kite-underwrite:${signer.pubkey.toBase58()}:${host}:${ts}`;
+    const sigBuf = signer.sign(msg);
+
+    // Tampered signature byte
+    const tamperedBuf = Buffer.from(sigBuf);
+    tamperedBuf[0] ^= 0xff;
+    assert.equal(
+      verifyWalletUnderwriteSignature(
+        signer.pubkey,
+        host,
+        bs58.encode(tamperedBuf),
+        ts,
+        nowMs
+      ).ok,
+      false
+    );
+
+    // Wrong merchant pubkey
+    assert.equal(
+      verifyWalletUnderwriteSignature(
+        otherSigner.pubkey,
+        host,
+        bs58.encode(sigBuf),
+        ts,
+        nowMs
+      ).ok,
+      false
+    );
+
+    // Wrong target host (replay against a different domain)
+    assert.equal(
+      verifyWalletUnderwriteSignature(
+        signer.pubkey,
+        "evil.example.com",
+        bs58.encode(sigBuf),
+        ts,
+        nowMs
+      ).ok,
+      false
+    );
+  });
+
+  it("rejects expired timestamps (>5m old) and future-dated timestamps (>30s skew)", () => {
+    const signer = createEd25519TestSigner();
+    const host = "linear.app";
+    const nowMs = 1_750_000_000_000;
+
+    // Expired (> 5 minutes old)
+    const expiredTs = nowMs - (5 * 60 * 1000 + 1_000);
+    const expiredMsg = `kite-underwrite:${signer.pubkey.toBase58()}:${host}:${expiredTs}`;
+    const expiredRes = verifyWalletUnderwriteSignature(
+      signer.pubkey,
+      host,
+      bs58.encode(signer.sign(expiredMsg)),
+      expiredTs,
+      nowMs
+    );
+    assert.equal(expiredRes.ok, false);
+
+    // Future-dated (> 30s skew)
+    const futureTs = nowMs + 31_000;
+    const futureMsg = `kite-underwrite:${signer.pubkey.toBase58()}:${host}:${futureTs}`;
+    const futureRes = verifyWalletUnderwriteSignature(
+      signer.pubkey,
+      host,
+      bs58.encode(signer.sign(futureMsg)),
+      futureTs,
+      nowMs
+    );
+    assert.equal(futureRes.ok, false);
+  });
+});
+
+describe("domainHostMatches", () => {
+  it("matches normalized apex/www hostnames and rejects mismatched or spoofed domains", () => {
+    assert.equal(domainHostMatches("linear.app", "linear.app"), true);
+    assert.equal(domainHostMatches("linear.app", "www.linear.app"), true);
+    assert.equal(domainHostMatches("www.Linear.App", "LINEAR.APP"), true);
+
+    assert.equal(domainHostMatches("linear.app", "vercel.com"), false);
+    assert.equal(domainHostMatches("linear.app", "sub.linear.app"), false);
+    assert.equal(domainHostMatches("linear.app", "evil-linear.app"), false);
+    assert.equal(domainHostMatches("linear.app", "linear.app.evil.com"), false);
+    assert.equal(domainHostMatches("", "linear.app"), false);
+  });
+});
+
+describe("checkRateLimit", () => {
+  it("allows initial requests, blocks rapid repeats with Retry-After, and isolates namespaces/keys", () => {
+    const ns = `test-rl-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const first = checkRateLimit(ns, ["ip:1.2.3.4", "pk:merchantA"], 5_000);
+    assert.equal(first.allowed, true);
+
+    // Same IP blocked
+    const repeatIp = checkRateLimit(ns, ["ip:1.2.3.4", "pk:merchantB"], 5_000);
+    assert.equal(repeatIp.allowed, false);
+    if (!repeatIp.allowed) {
+      assert.ok(repeatIp.retryAfterSec >= 1);
+    }
+
+    // Same pubkey from another IP also blocked
+    const repeatPk = checkRateLimit(ns, ["ip:5.6.7.8", "pk:merchantA"], 5_000);
+    assert.equal(repeatPk.allowed, false);
+
+    // Different IP & pubkey allowed
+    const otherUser = checkRateLimit(ns, ["ip:9.9.9.9", "pk:merchantC"], 5_000);
+    assert.equal(otherUser.allowed, true);
+
+    // Different namespace allowed for same keys
+    const otherNs = checkRateLimit(
+      `${ns}-other`,
+      ["ip:1.2.3.4", "pk:merchantA"],
+      5_000
+    );
+    assert.equal(otherNs.allowed, true);
+  });
+
+  it("allows requests again once the sliding window elapses", async () => {
+    const ns = `test-rl-win-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const first = checkRateLimit(ns, ["ip:2.2.2.2"], 30);
+    assert.equal(first.allowed, true);
+
+    const blocked = checkRateLimit(ns, ["ip:2.2.2.2"], 30);
+    assert.equal(blocked.allowed, false);
+
+    await new Promise((resolve) => setTimeout(resolve, 45));
+
+    const afterWindow = checkRateLimit(ns, ["ip:2.2.2.2"], 30);
+    assert.equal(afterWindow.allowed, true);
   });
 });

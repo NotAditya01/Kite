@@ -48,12 +48,17 @@ async function checkPollarKycRequirements(
       const data = (await res.json()) as {
         valid?: boolean;
         ok?: boolean;
-      };
-      if (data.valid === false || data.ok === false) {
+      } | null;
+      if (
+        !data ||
+        typeof data !== "object" ||
+        data.valid === false ||
+        data.ok === false
+      ) {
         return false;
       }
     } catch {
-      // Non-JSON 2xx response still counts as verified
+      return false;
     }
 
     return true;

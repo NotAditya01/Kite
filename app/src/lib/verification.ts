@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import dns from "node:dns/promises";
 import net from "node:net";
+import bs58 from "bs58";
+import type { PublicKey } from "@solana/web3.js";
 import { validateUnderwriteUrl } from "@/lib/underwrite";
 
 export type GateType = "domain" | "revenue" | "kyc";
@@ -848,4 +850,157 @@ export async function verifyProviderRevenue(
     starterCapUsdc: computeStarterCapUsdc(verifiedMonthlyRevenueUsd),
     isSandbox: false,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Underwriting Domain Binding & Wallet Signature Verification
+// ---------------------------------------------------------------------------
+
+const ED25519_SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
+const WALLET_SIGNATURE_MAX_AGE_MS = 5 * 60 * 1000; // 5 minutes
+const WALLET_SIGNATURE_MAX_FUTURE_SKEW_MS = 30_000; // 30 seconds
+
+/**
+ * Checks whether a Gate 1 verified domain matches a target URL hostname,
+ * normalizing case and a leading `www.` prefix.
+ */
+export function domainHostMatches(
+  verifiedDomain: string,
+  targetHost: string
+): boolean {
+  const normVerified = verifiedDomain.trim().toLowerCase().replace(/^www\./, "");
+  const normTarget = targetHost.trim().toLowerCase().replace(/^www\./, "");
+  return Boolean(normVerified && normTarget && normVerified === normTarget);
+}
+
+function decodeSignatureBytes(raw: string): Buffer | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  // Try base58 first (standard Solana signature encoding)
+  try {
+    const decoded = bs58.decode(trimmed);
+    if (decoded.length === 64) {
+      return Buffer.from(decoded);
+    }
+  } catch {
+    // Fall through to base64
+  }
+
+  // Fallback to base64
+  try {
+    const decoded = Buffer.from(trimmed, "base64");
+    if (decoded.length === 64) {
+      return decoded;
+    }
+  } catch {
+    // Invalid encoding
+  }
+
+  return null;
+}
+
+/**
+ * Verifies an Ed25519 wallet signature over:
+ *   `kite-underwrite:<merchantPubkey>:<targetHost>:<signatureTimestamp>`
+ *
+ * Enforces:
+ * - Non-empty normalized hostname
+ * - `ts <= nowMs + 30_000` (rejects future-dated timestamps beyond 30s skew)
+ * - `nowMs - ts <= 5 * 60 * 1000` (rejects expired signatures older than 5m)
+ */
+export function verifyWalletUnderwriteSignature(
+  merchantPubkey: PublicKey,
+  targetHost: string,
+  walletSignature: unknown,
+  signatureTimestamp: unknown,
+  nowMs: number = Date.now()
+): { ok: true } | { ok: false; error: string } {
+  const normalizedHost =
+    typeof targetHost === "string" ? targetHost.trim().toLowerCase() : "";
+  if (!normalizedHost) {
+    return {
+      ok: false,
+      error: "Missing target hostname for wallet signature verification.",
+    };
+  }
+
+  if (typeof walletSignature !== "string" || !walletSignature.trim()) {
+    return {
+      ok: false,
+      error:
+        "Missing walletSignature. Sign the underwriting authorization message with your merchant wallet.",
+    };
+  }
+
+  const ts =
+    typeof signatureTimestamp === "number"
+      ? signatureTimestamp
+      : typeof signatureTimestamp === "string" && signatureTimestamp.trim()
+        ? Number(signatureTimestamp)
+        : NaN;
+
+  if (!Number.isFinite(ts) || ts <= 0) {
+    return {
+      ok: false,
+      error: "Missing or invalid signatureTimestamp.",
+    };
+  }
+
+  if (ts > nowMs + WALLET_SIGNATURE_MAX_FUTURE_SKEW_MS) {
+    return {
+      ok: false,
+      error:
+        "Wallet signature timestamp is in the future (>30s clock skew). Please check your clock and sign again.",
+    };
+  }
+
+  if (nowMs - ts > WALLET_SIGNATURE_MAX_AGE_MS) {
+    return {
+      ok: false,
+      error:
+        "Wallet signature timestamp expired (must be within 5 minutes). Please sign again.",
+    };
+  }
+
+  const sigBytes = decodeSignatureBytes(walletSignature);
+  if (!sigBytes) {
+    return {
+      ok: false,
+      error:
+        "Invalid walletSignature encoding (expected 64-byte base58 or base64 Ed25519 signature).",
+    };
+  }
+
+  const message = `kite-underwrite:${merchantPubkey.toBase58()}:${normalizedHost}:${ts}`;
+  try {
+    const spkiDer = Buffer.concat([
+      ED25519_SPKI_PREFIX,
+      Buffer.from(merchantPubkey.toBytes()),
+    ]);
+    const publicKeyObj = crypto.createPublicKey({
+      key: spkiDer,
+      format: "der",
+      type: "spki",
+    });
+    const valid = crypto.verify(
+      null,
+      Buffer.from(message, "utf8"),
+      publicKeyObj,
+      sigBytes
+    );
+    if (!valid) {
+      return {
+        ok: false,
+        error:
+          "Wallet Ed25519 signature verification failed for merchantAuthority.",
+      };
+    }
+    return { ok: true };
+  } catch {
+    return {
+      ok: false,
+      error: "Failed to verify merchantAuthority Ed25519 signature.",
+    };
+  }
 }

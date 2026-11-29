@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import bs58 from "bs58";
 import {
@@ -22,7 +21,11 @@ import {
 import { getExplorerTxUrl, parseProgramError } from "@/lib/format";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { scoreStartupSite, validateUnderwriteUrl } from "@/lib/underwrite";
-import { verifyGateToken } from "@/lib/verification";
+import {
+  domainHostMatches,
+  verifyGateToken,
+  verifyWalletUnderwriteSignature,
+} from "@/lib/verification";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -54,112 +57,6 @@ function parseSecretKeypair(rawSecret: string, envName: string): Keypair {
     throw new Error(`${envName} base58 string must decode to 64 bytes`);
   }
   return Keypair.fromSecretKey(decoded);
-}
-
-const ED25519_SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
-const WALLET_SIGNATURE_MAX_AGE_MS = 5 * 60 * 1000; // 5 minutes
-
-function decodeSignatureBytes(raw: string): Buffer | null {
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-
-  // Try base58 first (standard Solana signature encoding)
-  try {
-    const decoded = bs58.decode(trimmed);
-    if (decoded.length === 64) {
-      return Buffer.from(decoded);
-    }
-  } catch {
-    // Fall through to base64
-  }
-
-  // Fallback to base64
-  try {
-    const decoded = Buffer.from(trimmed, "base64");
-    if (decoded.length === 64) {
-      return decoded;
-    }
-  } catch {
-    // Invalid encoding
-  }
-
-  return null;
-}
-
-function verifyWalletUnderwriteSignature(
-  merchantPubkey: PublicKey,
-  walletSignature: unknown,
-  signatureTimestamp: unknown
-): { ok: true } | { ok: false; error: string } {
-  if (typeof walletSignature !== "string" || !walletSignature.trim()) {
-    return {
-      ok: false,
-      error:
-        "Missing walletSignature. Sign the underwriting authorization message with your merchant wallet.",
-    };
-  }
-
-  const ts =
-    typeof signatureTimestamp === "number"
-      ? signatureTimestamp
-      : typeof signatureTimestamp === "string" && signatureTimestamp.trim()
-        ? Number(signatureTimestamp)
-        : NaN;
-
-  if (!Number.isFinite(ts) || ts <= 0) {
-    return {
-      ok: false,
-      error: "Missing or invalid signatureTimestamp.",
-    };
-  }
-
-  const nowMs = Date.now();
-  if (Math.abs(nowMs - ts) > WALLET_SIGNATURE_MAX_AGE_MS) {
-    return {
-      ok: false,
-      error:
-        "Wallet signature timestamp expired (must be within 5 minutes). Please sign again.",
-    };
-  }
-
-  const sigBytes = decodeSignatureBytes(walletSignature);
-  if (!sigBytes) {
-    return {
-      ok: false,
-      error: "Invalid walletSignature encoding (expected 64-byte base58 or base64 Ed25519 signature).",
-    };
-  }
-
-  const message = `kite-underwrite:${merchantPubkey.toBase58()}:${ts}`;
-  try {
-    const spkiDer = Buffer.concat([
-      ED25519_SPKI_PREFIX,
-      Buffer.from(merchantPubkey.toBytes()),
-    ]);
-    const publicKeyObj = crypto.createPublicKey({
-      key: spkiDer,
-      format: "der",
-      type: "spki",
-    });
-    const valid = crypto.verify(
-      null,
-      Buffer.from(message, "utf8"),
-      publicKeyObj,
-      sigBytes
-    );
-    if (!valid) {
-      return {
-        ok: false,
-        error: "Wallet Ed25519 signature verification failed for merchantAuthority.",
-      };
-    }
-    return { ok: true };
-  } catch {
-    return {
-      ok: false,
-      error: "Failed to verify merchantAuthority Ed25519 signature.",
-    };
-  }
 }
 
 interface UnderwriteRequestBody {
@@ -278,9 +175,10 @@ export async function POST(request: Request) {
     if (shouldApplyOnChain) {
       const authorityStr = merchantPubkey.toBase58();
 
-      // Require fresh Ed25519 wallet signature proof when applying on-chain
+      // Require fresh Ed25519 wallet signature proof bound to target hostname when applying on-chain
       const sigCheck = verifyWalletUnderwriteSignature(
         merchantPubkey,
+        urlValidation.url.hostname,
         body.walletSignature,
         body.signatureTimestamp
       );
@@ -311,7 +209,7 @@ export async function POST(request: Request) {
       const tokenDomain = domainCheck.payload.summary.domain
         .toLowerCase()
         .replace(/^www\./, "");
-      if (urlHostname !== tokenDomain) {
+      if (!domainHostMatches(tokenDomain, urlValidation.url.hostname)) {
         return NextResponse.json(
           {
             error: `Gate 1 verified domain (${tokenDomain}) does not match underwriting URL host (${urlHostname}). Re-verify Gate 1 for ${urlHostname}.`,

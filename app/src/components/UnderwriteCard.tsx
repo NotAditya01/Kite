@@ -277,8 +277,22 @@ export function UnderwriteCard({
       return;
     }
 
+    let targetHost: string;
+    try {
+      const trimmedUrl = siteUrl.trim();
+      targetHost = new URL(
+        /^https?:\/\//i.test(trimmedUrl) ? trimmedUrl : `https://${trimmedUrl}`
+      ).hostname.toLowerCase();
+    } catch {
+      setResult({
+        ok: false,
+        message: "Enter a valid startup URL before applying on-chain.",
+      });
+      return;
+    }
+
     const signatureTimestamp = Date.now();
-    const messageText = `kite-underwrite:${effectiveAuthority}:${signatureTimestamp}`;
+    const messageText = `kite-underwrite:${effectiveAuthority}:${targetHost}:${signatureTimestamp}`;
     let walletSignature: string;
     try {
       const sigBytes = await signMessage(new TextEncoder().encode(messageText));
