@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { PublicKey } from "@solana/web3.js";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
   computeDomainChallenge,
   normalizeAndValidateDomain,
@@ -9,6 +10,8 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const VERIFY_DOMAIN_RATE_LIMIT_MS = 5_000;
 
 interface DomainVerifyBody {
   merchantAuthority?: unknown;
@@ -47,6 +50,25 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { ok: false, error: "Invalid merchantAuthority Solana public key" },
         { status: 400 }
+      );
+    }
+
+    const clientIp = getClientIp(request);
+    const rateCheck = checkRateLimit(
+      "verify-domain",
+      [`ip:${clientIp}`, `pk:${merchantAuthority}`],
+      VERIFY_DOMAIN_RATE_LIMIT_MS
+    );
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "Too many verification requests. Please wait a few seconds.",
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rateCheck.retryAfterSec) },
+        }
       );
     }
 

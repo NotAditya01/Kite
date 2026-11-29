@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { PublicKey } from "@solana/web3.js";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { signGateToken } from "@/lib/verification";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const VERIFY_KYC_RATE_LIMIT_MS = 5_000;
 
 interface KycVerifyBody {
   merchantAuthority?: unknown;
@@ -90,6 +93,25 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { ok: false, error: "Invalid merchantAuthority Solana public key" },
         { status: 400 }
+      );
+    }
+
+    const clientIp = getClientIp(request);
+    const rateCheck = checkRateLimit(
+      "verify-kyc",
+      [`ip:${clientIp}`, `pk:${merchantAuthority}`],
+      VERIFY_KYC_RATE_LIMIT_MS
+    );
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "Too many verification requests. Please wait a few seconds.",
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rateCheck.retryAfterSec) },
+        }
       );
     }
 

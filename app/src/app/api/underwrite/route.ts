@@ -20,6 +20,7 @@ import {
   usdcToBaseUnits,
 } from "@/lib/kite-program";
 import { getExplorerTxUrl, parseProgramError } from "@/lib/format";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { scoreStartupSite, validateUnderwriteUrl } from "@/lib/underwrite";
 import { verifyGateToken } from "@/lib/verification";
 
@@ -28,6 +29,8 @@ export const dynamic = "force-dynamic";
 
 const DEFAULT_DEVNET_RPC = "https://api.devnet.solana.com";
 const FIRECRAWL_SCRAPE_ENDPOINT = "https://api.firecrawl.dev/v1/scrape";
+const UNDERWRITE_RATE_LIMIT_MS = 10_000;
+const SANDBOX_CREDIT_CAP_USDC = 500;
 
 function parseSecretKeypair(rawSecret: string, envName: string): Keypair {
   const trimmed = rawSecret.trim();
@@ -214,6 +217,24 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "Invalid merchantAuthority Solana public key" },
         { status: 400 }
+      );
+    }
+
+    const clientIp = getClientIp(request);
+    const rateCheck = checkRateLimit(
+      "underwrite",
+      [`ip:${clientIp}`, `pk:${merchantPubkey.toBase58()}`],
+      UNDERWRITE_RATE_LIMIT_MS
+    );
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        {
+          error: `Rate limit exceeded. Please wait ${rateCheck.retryAfterSec}s before requesting underwriting again.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rateCheck.retryAfterSec) },
+        }
       );
     }
 
@@ -499,7 +520,14 @@ export async function POST(request: Request) {
     const previousLimitUsdc = baseUnitsToUsdc(merchantVault.creditLimit);
     const starterCapUsdc =
       verifiedRevenueCapUsdc ?? scoring.suggestedLimitUsdc;
-    const finalLimitUsdc = Math.min(scoring.suggestedLimitUsdc, starterCapUsdc);
+    const sandboxCapUsdc = isSandboxVerification
+      ? SANDBOX_CREDIT_CAP_USDC
+      : Number.POSITIVE_INFINITY;
+    const finalLimitUsdc = Math.min(
+      scoring.suggestedLimitUsdc,
+      starterCapUsdc,
+      sandboxCapUsdc
+    );
 
     const [lenderPoolPda] = findLenderPoolPda(programId);
     const [merchantVaultPda] = findMerchantVaultPda(
@@ -532,6 +560,7 @@ export async function POST(request: Request) {
       finalLimitUsdc,
       suggestedLimitUsdc: scoring.suggestedLimitUsdc,
       starterCapUsdc,
+      sandboxCapUsdc: isSandboxVerification ? SANDBOX_CREDIT_CAP_USDC : null,
       verifiedMonthlyRevenueUsd,
       revenueProvider: verifiedRevenueProvider,
       verifiedDomain,

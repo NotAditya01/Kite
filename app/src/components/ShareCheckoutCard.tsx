@@ -7,6 +7,7 @@ import {
   ArrowUpRight01Icon,
   Copy01Icon,
   LinkSquare02Icon,
+  ShieldCheckIcon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 
@@ -74,6 +75,7 @@ export function ShareCheckoutCard({
   }
 
   const relativePath = `/pay/${merchantAuthority}`;
+  const creditRecordPath = `/credit/${merchantAuthority}`;
   const fullUrl = origin ? `${origin}${relativePath}` : relativePath;
 
   const handleCopy = async () => {
@@ -164,6 +166,19 @@ export function ShareCheckoutCard({
             />
             <span>{copied ? "Copied Link" : "Copy Checkout Link"}</span>
           </button>
+
+          <Link
+            href={creditRecordPath}
+            className="kite-btn inline-flex h-10 items-center gap-1.5 rounded-full border border-[#D4D4D8] bg-white px-4 text-[13px] font-medium text-[#18181B] hover:border-[#18181B]"
+          >
+            <HugeiconsIcon
+              icon={ShieldCheckIcon}
+              size={14}
+              strokeWidth={1.9}
+              className="text-[#226DF6]"
+            />
+            <span>Credit Record</span>
+          </Link>
 
           <Link
             href={relativePath}

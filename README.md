@@ -18,7 +18,7 @@ Early-stage SaaS founders and digital merchants face a working-capital trap: tra
 
 **Kite** solves this directly on Solana Devnet by combining **Firecrawl-powered deterministic SaaS underwriting** with an **enforced on-chain checkout revenue-split vault**:
 
-1. **Underwrite & Verify (Firecrawl + 3-Gate Verification):** Founders scan their public SaaS pricing page via Firecrawl (`/api/underwrite`) for a transparent 0–100 deterministic commercial score, then complete three cryptographic verification gates (Domain Ownership bound to the scanned URL host, Read-Only Revenue Proof, and Solo-Founder / Pollar KYC) and sign an Ed25519 wallet proof (`walletSignature`) to set a verified credit limit on-chain via `update_credit_limit`.
+1. **Underwrite & Verify (Firecrawl + 3-Gate Verification):** Founders scan their public SaaS pricing page via Firecrawl (`/api/underwrite`) for a transparent 0–100 deterministic commercial score, then complete three HMAC-signed verification gates (Domain Ownership bound to the scanned URL host, Read-Only Revenue Proof, and Solo-Founder / Pollar KYC) and sign an Ed25519 wallet proof (`walletSignature`) to set a verified credit limit on-chain via `update_credit_limit`.
 2. **Draw Instant USDC Working Capital:** Registered merchants draw up to their verified `credit_limit` from the protocol `LenderPool` in a single transaction (`request_advance`) with a **5.0% flat protocol fee** (`default_fee_bps = 500`) and **zero fixed monthly payment schedule**.
 3. **Auto-Repay From Every Customer Checkout:** Customers pay at `/pay/[merchant]` via either a Solana wallet (**Path A:** direct atomic `pay_checkout`) or a Pollar Email/Google embedded wallet (**Path B:** transfer to `escrow_usdc_ata` + permissionless `settle_split` crank). Every payment splits atomically between `pool_usdc_ata` and `merchant_pollar_usdc_ata` according to `repayment_bps` (1%–50%), capped strictly at `remaining_debt` so a merchant never overpays. Once `remaining_debt` reaches `0`, 100% of every future sale routes directly to the merchant.
 
@@ -174,17 +174,18 @@ Kite uses **Firecrawl** (`https://api.firecrawl.dev/v1/scrape`) as Step 0 of an 
 | `/dashboard/split-engine` | Interactive on-chain floor-division split simulator, checkout link builder, and verified Devnet PDA/ATA account inspector |
 | `/dashboard/ledger` | Confirmed Solana Devnet transaction history and session audit trail |
 | `/pay/[merchant]` | Public hosted customer checkout supporting Path A (`pay_checkout`) and Path B (Pollar embedded wallet → `escrow_usdc_ata` → `settle_split`) |
+| `/credit/[merchant]` | Public read-only Portable Merchant Credit Record reading on-chain `total_repaid`, `total_volume`, `remaining_debt`, `credit_limit`, and `repayment_bps` from Solana Devnet |
 
 ### Next.js API Routes (`app/src/app/api`)
 
 | Endpoint | Method | Role |
 | :--- | :--- | :--- |
-| `/api/underwrite` | `POST` | Firecrawl v1 scrape + deterministic SaaS scoring; enforces all 3 HMAC gate tokens before signing `update_credit_limit` on Devnet |
-| `/api/verify/domain` | `POST` | Gate 1 — live DNS TXT / `.well-known/kite.txt` / `<meta>` verification (or sandbox) |
-| `/api/verify/revenue` | `POST` | Gate 2 — ephemeral read-only 30-day revenue check (Dodo, Stripe, Lemon Squeezy, Polar, Sandbox) |
-| `/api/verify/kyc` | `POST` | Gate 3 — solo-founder KYC check + optional Pollar `/v3/tokens/verify` verification |
-| `/api/faucet` | `POST` | Mints Devnet kUSDC (default `1,000`, max `10,000` per request) to any valid Solana public key |
-| `/api/settle` | `POST` | Permissionless relayer that cranks `settle_split` for a merchant's pending `escrow_usdc_ata` balance |
+| `/api/underwrite` | `POST` | Firecrawl v1 scrape + deterministic SaaS scoring; enforces all 3 HMAC gate tokens, per-IP/pubkey `429` rate limits, and caps Sandbox-mode credit at `$500` kUSDC before signing `update_credit_limit` on Devnet |
+| `/api/verify/domain` | `POST` | Gate 1 — live DNS TXT / `.well-known/kite.txt` / `<meta>` verification (or sandbox); per-IP/pubkey `429` rate-limited |
+| `/api/verify/revenue` | `POST` | Gate 2 — ephemeral read-only 30-day revenue check (Dodo, Stripe, Lemon Squeezy, Polar, Sandbox); per-IP/pubkey `429` rate-limited |
+| `/api/verify/kyc` | `POST` | Gate 3 — solo-founder KYC check + optional Pollar `/v3/tokens/verify` verification; per-IP/pubkey `429` rate-limited |
+| `/api/faucet` | `POST` | Mints Devnet kUSDC (default `1,000`, max `10,000` per request) to any valid Solana public key; per-IP/pubkey `429` rate-limited |
+| `/api/settle` | `POST` | Permissionless relayer that cranks `settle_split` for a merchant's pending `escrow_usdc_ata` balance; per-IP/pubkey `429` rate-limited |
 
 ---
 
@@ -219,6 +220,8 @@ npm run typecheck
 npm run build
 ```
 
+`npm test` runs 10/10 unit tests (`src/lib/__tests__/kite.test.ts` covering `computeRevenueSplit`, SSRF guards, `scoreStartupSite`, and HMAC gate tokens).
+
 ### Environment Variables (`app/.env.example`)
 
 Copy `app/.env.example` to `app/.env.local` and supply your own Devnet values (never commit `.env.local` or real secret keys):
@@ -247,9 +250,9 @@ Copy `app/.env.example` to `app/.env.local` and supply your own Devnet values (n
 ├── Anchor.toml                 # Anchor 0.30.1 config & Devnet program ID
 ├── Cargo.toml                  # Rust workspace manifest
 ├── programs/
-│   └── kite_vault/src/lib.rs   # Solana Anchor program (PDAs, 8 instructions, events, errors)
+│   └── kite_vault/src/lib.rs   # Solana Anchor program (PDAs, 9 instructions, events, errors)
 ├── tests/
-│   └── kite_vault.ts           # 8-suite Anchor integration & security test suite
+│   └── kite_vault.ts           # 13-suite Anchor integration & security test suite
 ├── patches/                    # Local Anchor workspace patch
 └── app/                        # Next.js 15 + React 19 + Tailwind CSS v4 frontend & APIs
     ├── .env.example            # Environment template (no secrets)
@@ -265,11 +268,11 @@ Copy `app/.env.example` to `app/.env.local` and supply your own Devnet values (n
 
 ## Hackathon Build Log & Current Scope
 
-- **Built during Dev3pack Global Hackathon (Nov 27–29, 2026):** `kite_vault` Anchor 0.30.1 program (8 instructions, 8/8 passing tests), Next.js 15 Founder Dashboard & `/pay/[merchant]` dual-rail checkout, Pollar SDK v0.12 integration, and Firecrawl + 3-Gate Auto-Underwriting (`update_credit_limit`).
+- **Built during Dev3pack Global Hackathon (Nov 27–29, 2026):** `kite_vault` Anchor 0.30.1 program (9 instructions, 13/13 passing Anchor tests + 10/10 app unit tests (23/23 total)), Next.js 15 Founder Dashboard, `/pay/[merchant]` dual-rail checkout, `/credit/[merchant]` Portable Credit Record, Pollar SDK v0.12 integration, and Firecrawl + 3-Gate Auto-Underwriting (`update_credit_limit`).
 - **Devnet Scope & Honest Limits:**
   - All on-chain flows run on **Solana Devnet** with test `kUSDC` (6 decimals) mintable via `/api/faucet`.
   - **Pollar Ramp (`SPEI · ACH · PIX`)** is a Devnet preview UI; live fiat settlement requires mainnet Pollar Ramp credentials.
-  - **3-Gate Verification** supports both live checks (DNS TXT / `.well-known/kite.txt` / `<meta>`, Stripe / Dodo / Lemon Squeezy / Polar read-only revenue, Pollar `/v3/tokens/verify`) and **Devnet Sandbox** mode for frictionless judging.
+  - **3-Gate Verification** supports both live checks (DNS TXT / `.well-known/kite.txt` / `<meta>`, Stripe / Dodo / Lemon Squeezy / Polar read-only revenue, Pollar `/v3/tokens/verify`) and **Devnet Sandbox** mode (capped at `$500` kUSDC) for frictionless judging.
 
 ---
 

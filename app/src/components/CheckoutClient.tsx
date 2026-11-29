@@ -364,6 +364,23 @@ export function CheckoutClient({ merchantParam }: CheckoutClientProps) {
                       Resolved via PDA
                     </span>
                   )}
+                  <span aria-hidden="true">·</span>
+                  <Link
+                    href={`/credit/${merchantAuthorityStr}`}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#E4E4E7] bg-white px-2.5 py-0.5 text-[12px] font-medium text-[#52525B] transition hover:border-[#226DF6] hover:text-[#226DF6]"
+                  >
+                    <HugeiconsIcon
+                      icon={ShieldCheckIcon}
+                      size={12}
+                      strokeWidth={1.9}
+                    />
+                    <span>Credit Record</span>
+                    <HugeiconsIcon
+                      icon={ArrowUpRight01Icon}
+                      size={11}
+                      strokeWidth={1.9}
+                    />
+                  </Link>
                 </div>
 
                 <h1 className="font-editorial mt-1.5 text-[32px] leading-[1.1] text-[#18181B] sm:text-[40px]">
